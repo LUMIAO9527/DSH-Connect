@@ -47,13 +47,25 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-pairing{margin:0 16px 12px;padding:12px;border:1px solid var(--dfw-line);border-radius:12px;background:var(--dfw-soft)}
 .dfw-settings .dfw-stack{display:grid;gap:12px}
 .dfw-settings .dfw-panel{display:grid;gap:12px;padding:16px}
+.dfw-settings .dfw-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px 24px}
+.dfw-settings .dfw-control{display:grid;gap:5px;min-width:0}
+.dfw-settings .dfw-label{font-size:12px;font-weight:500;color:var(--dfw-muted)}
+.dfw-settings .dfw-select{width:fit-content;max-width:100%;min-height:34px;padding:4px 10px;border:1px solid var(--dfw-line);border-radius:9px;background:var(--dfw-soft);color:var(--dfw-ink);font:inherit;font-size:13px;cursor:pointer}
+.dfw-settings .dfw-select:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:2px}
+.dfw-settings .dfw-select:disabled{opacity:.5}
 .dfw-settings .dfw-panel-head{display:grid;gap:4px}
 .dfw-settings .dfw-panel-title{font-size:14px;font-weight:600}
 .dfw-settings .dfw-panel-desc{font-size:12px;line-height:1.55;color:var(--dfw-muted)}
 .dfw-settings .dfw-panel-body{display:grid;gap:10px}
 .dfw-settings .dfw-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
-.dfw-settings .dfw-panel .dfw-qr{width:168px;margin:2px auto 0}
-.dfw-settings .dfw-seg{display:inline-flex;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content}
+.dfw-settings .dfw-pair-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,28cqw,196px);gap:18px;align-items:center}
+.dfw-settings .dfw-pair-form{display:grid;min-width:0;gap:12px}
+.dfw-settings .dfw-qr-slot{width:100%;aspect-ratio:1;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--dfw-soft);border:1px solid var(--dfw-line);color:var(--dfw-muted)}
+.dfw-settings .dfw-qr-slot>.dfw-icon{width:32%;height:32%;opacity:.32}
+.dfw-settings .dfw-qr-slot.has-code{background:white;padding:8px}
+.dfw-settings .dfw-qr-slot.has-code svg{display:block;width:100%;height:100%}
+@container dsh-connect-settings (max-width:420px){.dfw-settings .dfw-pair-layout{grid-template-columns:minmax(0,1fr)}.dfw-settings .dfw-qr-slot{max-width:168px;justify-self:center}}
+.dfw-settings .dfw-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content;max-width:100%}
 .dfw-settings .dfw-seg-item{padding:5px 13px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;touch-action:manipulation}
 .dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
 .dfw-settings .dfw-stack>.dfw-card>.dfw-pairing-body{padding:0 16px 14px}
@@ -164,6 +176,7 @@ window.__ModuleLoader__.load({
           const [issue, setIssue] = useState('');
           const [editing, setEditing] = useState(null), [revoking, setRevoking] = useState('');
           const [pairingView, setPairingView] = useState('');
+          const [network, setNetwork] = useState('');
           const [linkMode, setLinkMode] = useState('permanent');
           const [mobilePlugins, setMobilePlugins] = useState(null), [pluginBusy, setPluginBusy] = useState('');
           const active = useRef(false), pending = useRef(false), abort = useRef(null), timers = useRef(new Map());
@@ -212,7 +225,9 @@ window.__ModuleLoader__.load({
             const timer = setInterval(() => {
               void request('/status', undefined, abort.current?.signal).then(async value => {
                 if (!active.current) return;
-                const changed = value.localNetwork !== status.localNetwork || value.remoteAvailable !== status.remoteAvailable
+                const changed = value.relayAvailable !== status.relayAvailable || value.relayBase !== status.relayBase ||
+                  value.fixedOrigin !== status.fixedOrigin || value.lanOrigin !== status.lanOrigin ||
+                  value.localNetwork !== status.localNetwork || value.remoteAvailable !== status.remoteAvailable
                   || value.configured !== status.configured || value.gateway?.origin !== status.gateway?.origin;
                 if (!changed) return;
                 setStatus(value);
@@ -224,7 +239,8 @@ window.__ModuleLoader__.load({
               }).catch(() => {});
             }, 5000);
             return () => clearInterval(timer);
-          }, [status?.gateway?.origin, status?.remoteAvailable, status?.configured, status?.localNetwork]);
+          }, [status?.gateway?.origin, status?.relayAvailable, status?.relayBase, status?.fixedOrigin, status?.lanOrigin,
+            status?.remoteAvailable, status?.configured, status?.localNetwork]);
           useEffect(() => {
             if (!['downloading', 'installing', 'restoring'].includes(update?.stage)) return;
             const timer = setInterval(() => { void request('/updates/status', undefined, abort.current?.signal).then(value => { if (active.current) setUpdate(value); }).catch(() => {}); }, 1500);
@@ -310,12 +326,19 @@ window.__ModuleLoader__.load({
           const configured = status?.configured !== false;
           const publicOrigin = status?.gateway?.origin;
           const lanOrigin = status?.lanOrigin;
-          const permanentOrigin = publicOrigin || lanOrigin;
+          const fixedOrigin = status?.fixedOrigin ?? (publicOrigin !== status?.relayOrigin ? publicOrigin : '');
+          const networks = [
+            status?.relayAvailable && { mode: 'relay', label: '公网中继', origin: status.relayBase || status.relayOrigin },
+            status?.localNetwork && { mode: 'lan', label: '同一网络', origin: lanOrigin },
+            fixedOrigin && status?.remoteAvailable !== false && { mode: 'remote', label: '固定 HTTPS 地址', origin: fixedOrigin },
+          ].filter(Boolean);
+          const selected = networks.find(item => item.mode === network) || networks[0];
+          const permanentOrigin = selected?.origin || publicOrigin || lanOrigin;
           const shownLink = linkMode === 'permanent'
-            ? (pairingView === 'qr' && pairing ? pairing.pairUrl : permanentOrigin + '/')
-            : (pairingView === 'link' && pairing ? pairing.pairUrl : '');
+            ? (pairingView === 'qr' && remaining ? pairing.pairUrl : permanentOrigin + '/')
+            : (pairingView === 'link' && remaining ? pairing.pairUrl : '');
           const sameNetwork = status?.localNetwork === true;
-          const differentNetwork = publicOrigin && status?.remoteAvailable !== false;
+          const differentNetwork = status?.relayAvailable || fixedOrigin && status?.remoteAvailable !== false;
           const togglePlugin = async plugin => {
             if (!mobilePlugins || pluginBusy) return;
             const disabled = mobilePlugins.disabled.includes(plugin.id)
@@ -383,14 +406,26 @@ window.__ModuleLoader__.load({
                   h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-connection-title' }, '连接与访问')),
                   h('span', { className: 'dfw-state' }, sameNetwork || differentNetwork ? '可配对' : '正在连接')),
                 h('div', { className: 'dfw-stack' },
-                  permanentOrigin && h('div', { className: 'dfw-card dfw-panel' },
+                  permanentOrigin && h('div', { className: 'dfw-card dfw-panel dfw-pair-layout' },
+                    h('div',{className:'dfw-pair-form'},h('div', { className: 'dfw-controls' },
+                      h('div', { className: 'dfw-control' }, h('span',{className:'dfw-label'},'连接方式'),
+                        networks.length < 2 ? h('span',null,selected?.label || '固定 HTTPS 地址')
+                          : h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': '连接方式' },
+                            networks.map(item => h('button', {
+                              key: item.mode, type: 'button', role: 'tab',
+                              'aria-selected': selected.mode === item.mode,
+                              className: 'dfw-seg-item' + (selected.mode === item.mode ? ' is-active' : ''),
+                              disabled: busy !== '',
+                              onClick: () => { setNetwork(item.mode); setPairing(null); setPairingView(''); }
+                            }, item.label)))),
+                      h('div',{className:'dfw-control'}, h('span',{className:'dfw-label'},'链接类型'),
                     h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': '链接类型' },
                       h('button', { type: 'button', role: 'tab', 'aria-selected': linkMode === 'permanent', className: 'dfw-seg-item' + (linkMode === 'permanent' ? ' is-active' : ''),
                         onClick: () => { setLinkMode('permanent'); setPairing(null); setPairingView(''); } }, '永久链接'),
                       h('button', { type: 'button', role: 'tab', 'aria-selected': linkMode === 'temporary', className: 'dfw-seg-item' + (linkMode === 'temporary' ? ' is-active' : ''),
-                        onClick: () => { setLinkMode('temporary'); setPairing(null); setPairingView(''); } }, '临时链接')),
+                        onClick: () => { setLinkMode('temporary'); setPairing(null); setPairingView(''); } }, '临时链接')))),
                     h('div', { className: 'dfw-panel-desc' }, linkMode === 'permanent'
-                      ? (publicOrigin ? '日常入口。第一次用手机请点「配对链接」，扫码或复制链接完成配对；之后再把上面的地址存为书签。' : '日常入口。第一次用手机请点「配对链接」完成配对，之后存为书签直接打开。')
+                      ? '首次连接请生成二维码，用手机扫码配对。已配对设备可通过永久链接访问。'
                       : '临时分享用。生成后 10 分钟内有效，只能用一次。'),
                     h('div', { className: 'dfw-panel-body' },
                       linkMode === 'temporary' && pairingView === 'link' && pairing && h('div', { className: 'dfw-pairing-state', 'data-expired': remaining === 0 }, remaining
@@ -403,15 +438,15 @@ window.__ModuleLoader__.load({
                       h('div', { className: 'dfw-panel-actions' },
                         linkMode === 'permanent'
                           ? [action('entry', '复制链接', () => copy(shownLink, 'entry'), { symbol: 'copy', width: 108, disabled: false }),
-                             action('pair-qr', busy === 'pair-qr' ? '生成中…' : pairingView === 'qr' ? '收起' : '生成二维码', () => {
-                               if (pairingView === 'qr') { setPairing(null); setPairingView(''); return; }
-                               openPairing(sameNetwork ? 'lan' : 'remote', 'pair-qr', 'qr');
+                             action('pair-qr', busy === 'pair-qr' ? '生成中…' : pairingView === 'qr' && remaining ? '收起' : '生成二维码', () => {
+                               if (pairingView === 'qr' && remaining) { setPairing(null); setPairingView(''); return; }
+                               openPairing(selected?.mode || 'remote', 'pair-qr', 'qr');
                              }, { symbol: 'qr', width: 116 })]
                           : [action('pair-link', busy === 'pair-link' ? '生成中…' : pairingView === 'link' ? '重新生成' : '生成链接',
-                               () => openPairing(sameNetwork ? 'lan' : 'remote', 'pair-link', 'link'), { primary: true, symbol: 'link', width: 96 }),
-                             pairingView === 'link' && pairing && action('pair-copy', '复制链接', () => copy(shownLink, 'pair-copy'), { disabled: !remaining, symbol: 'copy', width: 108 })].filter(Boolean)),
-                      linkMode === 'permanent' && pairingView === 'qr' && pairing && h('div', { className: 'dfw-qr', role: 'img', 'aria-label': '配对二维码', dangerouslySetInnerHTML: { __html: pairing.qrSvg } }),
-                      linkMode === 'permanent' && pairingView === 'qr' && pairing && h('div', { className: 'dfw-note' }, '手机扫码完成配对；也可以复制上面的链接，发给另一台设备打开。'))),
+                               () => openPairing(selected?.mode || 'remote', 'pair-link', 'link'), { primary: true, symbol: 'link', width: 96 }),
+                             pairingView === 'link' && pairing && action('pair-copy', '复制链接', () => copy(shownLink, 'pair-copy'), { disabled: !remaining, symbol: 'copy', width: 108 })].filter(Boolean)))),
+                    remaining && pairing?.qrSvg ? h('div', {className:'dfw-qr-slot has-code',role:'img','aria-label':'配对二维码',dangerouslySetInnerHTML:{__html:pairing.qrSvg}})
+                      : h('div',{className:'dfw-qr-slot',role:'img','aria-label':pairing?'二维码已过期':'等待生成二维码'},icon('qr'))),
                   !publicOrigin && h('details', { className: 'dfw-setup dfw-advanced' }, h('summary', null, '使用已有 HTTPS 地址'), addressForm()))),
               h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-devices-title' },
                 h('div', { className: 'dfw-section-head' },

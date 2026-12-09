@@ -1,9 +1,10 @@
+import { SessionPush, configuredSender } from './session-push.mjs';
 // DSH Connect gateway orchestration. Licensed protocol primitives are maintained
 // as part of this project in core/; see NOTICE and LICENSE.
 import http from 'node:http';
 import https from 'node:https';
 import { connect as connectSocket, isIPv4 } from 'node:net';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomUUID, X509Certificate } from 'node:crypto';
 import { resolve, isAbsolute, dirname, join } from 'node:path';
 import { appendFile, stat, writeFile } from 'node:fs/promises';
 import { promisify } from 'node:util';
@@ -88,7 +89,7 @@ const BOOT_SPLASH = '<div id="dsc-boot" data-dsc-boot aria-hidden="true">'
   + '<div class="dsc-boot-whale">' + BRAND_WHALE_SVG + '</div>'
   + '<div class="dsc-boot-wordmark" role="img" aria-label="DeepSeek Harness">' + BRAND_WORDMARK_SVG + '</div>'
   + '<div class="dsc-boot-dots"><i></i><i></i><i></i></div>'
-  + '<p class="dsc-boot-note">连不上这台电脑</p>'
+  + '<p class="dsc-boot-note">工作台仍在加载</p>'
   + '<button class="dsc-boot-retry" type="button">重新加载</button>'
   + '<span class="dsc-boot-sr">正在加载 DSH</span></div>';
 const SERVICE_WORKER_STATIC_PATHS = Object.freeze([
@@ -456,19 +457,22 @@ function filterMobileBootHtml(html, disabled) {
     }
   }
   const entries = graph.entries.filter(entry => !isDisabled(entry.id));
-  const bootstrap = graph.batches.filter(batch => batch.phase === 'bootstrap');
-  const bootstrapIds = new Set(bootstrap.flatMap(batch => batch.entries || []));
-  const application = entries.filter(entry => !bootstrapIds.has(entry.id));
-  // A batch URL is the only thing the client fetches for its entries. Replace
-  // the merged application batches with one combo per remaining plugin so no
-  // removed plugin bytes are requested on the phone.
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
   graph.entries = entries;
-  graph.batches = [...bootstrap, ...application.map(entry => ({
-    phase: 'application', url: entry.url, rev: entry.rev, entries: [entry.id] }))];
+  graph.batches = graph.batches.flatMap(batch => {
+    if (batch.phase === 'bootstrap' || !Array.isArray(batch.entries)) return [batch];
+    const kept = batch.entries.filter(id => byId.has(id));
+    if (kept.length === batch.entries.length) return [batch];
+    return kept.map(id => {
+      const entry = byId.get(id);
+      return { phase: batch.phase, url: entry.url, rev: entry.rev, entries: [id] };
+    });
+  });
   const markup = '<script>globalThis["__DSH_BOOT__"] = '
     + JSON.stringify(graph).replaceAll('<', '\\u003c') + '</script>';
   html = html.replace(boot[0], markup);
   html = html.replace(/<link rel="preload" as="script" href="[^"]*plugins\/[^"]*">/g, '');
+  const application = graph.batches.filter(batch => batch.phase === 'application');
   if (application.length > 0) {
     const links = application.map(entry => '<link rel="preload" as="script" href="'
       + entry.url.replaceAll('&', '&amp;').replaceAll('"', '&quot;') + '">').join('');
@@ -576,9 +580,10 @@ function diagnosticSink(stateFile) {
 }
 
 export class DSHConnectGateway {
-  constructor(input, { authenticatedUrl, store, now, remoteReady = () => true, configurationEditable = () => false } = {}) {
+  constructor(input, { authenticatedUrl, store, now, remoteReady = () => true, relayReady = () => false, configurationEditable = () => false } = {}) {
     this.config = gatewayConfig(input); this.authenticatedUrl = authenticatedUrl;
     this.remoteReady = remoteReady;
+    this.relayReady = relayReady;
     this.configurationEditable = configurationEditable;
     this.access = new AccessController(store ?? new JsonDeviceStore(this.config.stateFile, this.config.maxDevices), {
       ...this.config, rateLimitWindowMs: 60000, maxPairingAttempts: 8, maxRateLimitKeys: 256,
@@ -591,7 +596,10 @@ export class DSHConnectGateway {
     this.credentialExpires = 0; this.credentialGeneration = 0; this.closing = false; this.ready = false;
     this.authLimiter = new BoundedRateLimiter(80, 60000, 256);
     this.renewLimiter = new BoundedRateLimiter(24, 60000, 256);
+    this.push = new SessionPush(this, configuredSender(this.config.stateFile));
     this.unsubscribe = this.access.onSessionEnded((authorization, reason) => {
+      if (reason === 'revoked') this.push.forget(authorization.deviceId);
+      else if (reason === 'logout') this.push.remove(authorization);
       this.diagnostics.record('session_ended', { code: reason });
       for (const item of [...this.operations, ...this.webSockets]) if (item.sessionKey === authorization.sessionKey) {
         item.abort(scopeFailure(new HttpError(401, reason === 'revoked' ? 'device_invalid' : 'session_expired'), reason === 'revoked' ? 'device' : 'session'));
@@ -607,7 +615,26 @@ export class DSHConnectGateway {
       capabilities: CONNECTION_CAPABILITIES, serverTime: Date.now(),
       device: { state: 'valid', expiresAt: authorization.deviceExpiresAt },
       session: { state: 'valid', expiresAt: authorization.expiresAt ?? authorization.sessionExpiresAt },
-      host: this.hostState };
+      host: this.hostState, routes: this.connectionRoutes() };
+  }
+
+  connectionRoutes() {
+    const routes = [];
+    if (this.lanOrigin) routes.push({ kind: 'lan', base: this.lanOrigin,
+      certificate: new X509Certificate(this.config.lan.cert).raw.toString('base64url') });
+    const relay = this.relayBase();
+    if (this.config.publicOrigin && this.config.publicOrigin !== this.config.relayOrigin && this.remoteReady()) {
+      const base = new URL(this.config.publicOrigin);
+      if (base.protocol === 'https:') routes.push({ kind: base.hostname.endsWith('.ts.net') ? 'tailscale' : 'https', base: base.origin });
+    }
+    if (relay && this.relayReady()) routes.push({ kind: 'relay', base: relay });
+    return routes;
+  }
+
+  relayBase() {
+    const origin = this.config.relayAccessOrigin || this.config.relayOrigin;
+    if (!origin) return '';
+    return origin + (this.config.nativeRelayRoute ? '/r/' + this.config.nativeRelayRoute : '');
   }
 
   observeHost(state, code) {
@@ -633,6 +660,9 @@ export class DSHConnectGateway {
         const publicUrl = new URL(this.config.publicOrigin);
         this.server = await this.listen(this.config.listenHost, publicUrl, ['127.0.0.0/8', '::1/128']);
         this.config = Object.freeze({ ...this.config, publicOrigin: publicUrl.origin });
+      }
+      if (this.config.relayOrigin && this.config.relayOrigin !== this.config.publicOrigin) {
+        this.relayServer = await this.listen('127.0.0.1', new URL(this.config.relayOrigin), ['127.0.0.0/8'], undefined, 0);
       }
       if (this.config.lan) {
         try { await this.configureLan(this.config.lan); }
@@ -665,7 +695,7 @@ export class DSHConnectGateway {
     await stopped;
   }
 
-  async listen(host, origin, cidrs, tls) {
+  async listen(host, origin, cidrs, tls, port = this.config.listenPort) {
     const subnet = cidrs.map(parseCidr);
     let policy;
     const request = (req, res) => this.handle(req, res, policy, origin.origin, tls ? 'lan' : undefined)
@@ -685,12 +715,29 @@ export class DSHConnectGateway {
       const status = error instanceof HttpError || error instanceof AccessError ? error.status : 502;
       const code = error instanceof HttpError || error instanceof AccessError ? error.code : 'upstream_unavailable';
       const connection = connectionFailure(status, code, error?.connectionScope);
-      this.diagnostics.record('ws_rejected', { ...connection, status });
+      let reason = 'other';
+      const source = req.headers.origin;
+      if (!policy.acceptsHost(req.headers.host)) reason = 'host';
+      else if (!source) reason = 'origin_missing';
+      else if (!policy.acceptsOrigin(source)) {
+        try {
+          const url = new URL(source);
+          const edge = this.config.relayAccessOrigin && new URL(this.config.relayAccessOrigin);
+          const peer = edge && url.hostname === edge.hostname ? 'edge' :
+            url.hostname === origin.hostname ? 'gateway' : url.hostname === 'localhost' || url.hostname === '127.0.0.1' ? 'local' :
+            'other';
+          reason = 'origin_' + url.protocol.slice(0, -1) + '_' + peer + '_' + (url.port || 'default') +
+            (source.includes(',') ? '_multiple' : '');
+
+        } catch { reason = 'origin_invalid'; }
+      }
+      const client = /Mozilla/i.test(req.headers['user-agent'] || '') ? 'web' : 'native';
+      this.diagnostics.record('ws_rejected', { ...connection, status, branch: client + '_' + reason });
       socket.end(`HTTP/1.1 ${status} Rejected\r\nConnection: close\r\nx-dsh-foreverweb-error-scope: ${connection.scope}\r\nx-dsh-foreverweb-error-code: ${connection.code}\r\nContent-Length: 0\r\n\r\n`);
     }));
     await new Promise((done, reject) => {
       server.once('error', reject);
-      server.listen(this.config.listenPort, host, () => {
+      server.listen(port, host, () => {
         server.off('error', reject);
         if (origin.port === '0') origin.port = String(server.address().port);
         policy = new RequestTrustPolicy([parseAuthority(origin.host)], Number(origin.port || (this.config.secure ? 443 : 80)), subnet, this.config.secure);
@@ -831,6 +878,12 @@ export class DSHConnectGateway {
       throw error;
     }
     if (!READ_METHODS.has(req.method)) this.assertCsrf(authorization, req.headers[CSRF_HEADER]);
+    if (p === '/mobile-access/notices' && req.method === 'POST' && !target.search) {
+      const body = await readJsonObject(req, CONTROL_LIMIT);
+      const status = this.push.register(this.authorize(req), body);
+      sendJson(res, status, { registered: status === 200 && !!body.session }, this.config.secure);
+      return;
+    }
     if (p === '/mobile-access/lite' && req.method === 'GET' && !target.search) {
       setSecurityHeaders(res, this.config.secure);
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-length': Buffer.byteLength(LITE_PROBE_HTML) });
@@ -952,7 +1005,10 @@ export class DSHConnectGateway {
         else if (/<head\b[^>]*>/i.test(html)) html = html.replace(/<head\b[^>]*>/i, value => value + APP_HEAD_LINKS + BOOT_SPLASH_STYLE);
         else html = APP_HEAD_LINKS + BOOT_SPLASH_STYLE + html;
         html = /<body\b[^>]*>/i.test(html) ? html.replace(/<body\b[^>]*>/i, value => value + BOOT_SPLASH) : BOOT_SPLASH + html;
-        html = filterMobileBootHtml(html, this.config.mobileDisabledPlugins);
+        const sidebar = new URLSearchParams(target.search).get('dsh-surface') === 'sidebar';
+        // Purge registers desktop main, conversation and global overlay slots, not a right-dock tool.
+        const disabled = sidebar ? [...this.config.mobileDisabledPlugins, 'dsh-purge-community'] : this.config.mobileDisabledPlugins;
+        html = filterMobileBootHtml(html, disabled);
         const state = JSON.stringify(this.connectionState(authorization)).replace(/</g, '\\u003c');
         const marker = META + '<script type="application/json" id="dsh-foreverweb-access-state">' + state + '</script>';
         html = /<head\b[^>]*>/i.test(html) ? html.replace(/<head\b[^>]*>/i, value => value + marker) : marker + html;
@@ -1070,6 +1126,9 @@ export class DSHConnectGateway {
           sendJson(res, 200, { configured: Boolean(this.config.publicOrigin || this.lanOrigin),
             gateway: this.address(), lanOrigin: this.lanOrigin, localNetwork: Boolean(this.lanOrigin), editable: this.configurationEditable(),
             message: '电脑接入家庭或办公局域网后，可生成同网配对二维码。',
+            fixedOrigin: this.config.publicOrigin !== this.config.relayOrigin ? this.config.publicOrigin : '',
+            relayOrigin: this.config.relayAccessOrigin || this.config.relayOrigin, relayBase: this.relayBase(),
+            relayAvailable: Boolean(this.config.relayOrigin && this.relayReady()),
             remoteAvailable: Boolean(this.config.publicOrigin && this.remoteReady()),
             pairing: this.access.pairingStatus(), deviceCount: this.access.listDevices().length,
             resources: { connections: this.sockets.size, activeRequests: this.operations.size, webSockets: this.webSockets.size,
@@ -1082,11 +1141,12 @@ export class DSHConnectGateway {
         const body = await readJsonObject(req, CONTROL_LIMIT);
         if (route === '/pairing/open') {
           const mode = body.mode ?? (this.config.publicOrigin ? 'remote' : 'lan');
-          if (mode !== 'lan' && mode !== 'remote') throw new HttpError(400, 'bad_request');
-          const origin = mode === 'lan' ? this.lanOrigin : this.config.publicOrigin;
-          if (!origin || mode === 'remote' && !this.remoteReady()) throw new HttpError(409, 'connection_unavailable');
+          if (mode !== 'lan' && mode !== 'remote' && mode !== 'relay') throw new HttpError(400, 'bad_request');
+          const origin = mode === 'lan' ? this.lanOrigin : mode === 'relay' ? this.relayBase() : this.config.publicOrigin;
+          if (!origin || mode === 'relay' && !this.relayReady() || mode === 'remote' && !this.remoteReady()) throw new HttpError(409, 'connection_unavailable');
           const opened = await this.access.openPairing(body.ttlMs, mode === 'lan' ? 'lan' : undefined);
-          const pin = mode === 'lan' ? '&pin=' + this.config.lan.fingerprint : '';
+          const pin = mode === 'lan' ? '&pin=' + this.config.lan.fingerprint +
+            '&cert=' + new X509Certificate(this.config.lan.cert).raw.toString('base64url') : '';
           const pairUrl = origin + '/mobile-access/pair#instance=' + this.config.instanceId + '&token=' + opened.token + pin;
           const qrSvg = await QRCode.toString(pairUrl, { type: 'svg', margin: 1, errorCorrectionLevel: 'M' });
           sendJson(res, 201, { ...opened, pairUrl, qrSvg, mode }, false); return;
@@ -1094,6 +1154,7 @@ export class DSHConnectGateway {
         if (route === '/devices/revoke') {
           if (typeof body.deviceId !== 'string' || !/^[a-f\d]{32}$/.test(body.deviceId)) throw new HttpError(400, 'bad_request');
           if (!await this.access.revokeDevice(body.deviceId)) throw new HttpError(404, 'not_found');
+          this.push.forget(body.deviceId);
           sendJson(res, 200, { revoked: true }, false); return;
         }
         if (route === '/devices/rename') {
@@ -1104,7 +1165,7 @@ export class DSHConnectGateway {
         }
         if (route === '/devices/reset') {
           if (body.confirm !== true) throw new HttpError(400, 'bad_request');
-          await this.access.resetDevices(); sendJson(res, 200, { reset: true }, false); return;
+          await this.access.resetDevices(); this.push.close(); sendJson(res, 200, { reset: true }, false); return;
         }
         throw new HttpError(404, 'not_found');
       } catch (error) { fail(res, error, false, this.diagnostics); }
@@ -1114,10 +1175,11 @@ export class DSHConnectGateway {
   close() {
     if (this.closeTask) return this.closeTask;
     this.closing = true; this.ready = false;
+    this.push.close();
     this.closeTask = (async () => {
       this.credentialController?.abort();
       for (const item of [...this.operations, ...this.webSockets]) item.abort();
-      const stopped = [this.server, this.lanServer].filter(server => server?.listening).map(server => new Promise(done => server.close(done)));
+      const stopped = [this.server, this.lanServer, this.relayServer].filter(server => server?.listening).map(server => new Promise(done => server.close(done)));
       for (const socket of this.sockets) socket.destroy();
       await Promise.allSettled([...stopped, this.access.close(), this.credentialTask]);
       this.listeners.clear();

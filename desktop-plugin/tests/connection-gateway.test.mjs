@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import https from 'node:https';
+import net from 'node:net';
+import tls from 'node:tls';
 import { X509Certificate } from 'node:crypto';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -74,7 +76,9 @@ test('a LAN QR binds its one-use token to the private TLS listener and the same 
   assert.equal(opened.status, 201);
   const link = new URL(opened.pairUrl);
   assert.equal(link.origin, gateway.lanOrigin);
-  assert.equal(new URLSearchParams(link.hash.slice(1)).get('pin'), fingerprint);
+  const fragment = new URLSearchParams(link.hash.slice(1));
+  assert.equal(fragment.get('pin'), fingerprint);
+  assert.deepEqual(Buffer.from(fragment.get('cert'), 'base64url'), new X509Certificate(credentials.cert).raw);
   await assert.rejects(secureRequest(new URL('/mobile-access/health', link)), /self.signed/i);
   assert.equal((await post(port, '/mobile-access/auth/pair', { token: opened.token })).status, 401);
   const pair = () => secureRequest(new URL('/mobile-access/auth/pair', link), {
@@ -83,9 +87,13 @@ test('a LAN QR binds its one-use token to the private TLS listener and the same 
   });
   const paired = await pair();
   assert.equal(paired.status, 201);
+  const lanRoute = { kind: 'lan', base: link.origin, certificate: fragment.get('cert') };
+  assert.deepEqual(paired.json().connection.routes[0], lanRoute);
   assert.equal((await pair()).status, 401);
   const access = () => secureRequest(new URL('/mobile-access/status', link), { ca: credentials.cert, headers: { cookie: cookies(paired) } });
-  assert.equal((await access()).status, 200);
+  const status = await access();
+  assert.equal(status.status, 200);
+  assert.deepEqual(status.json().routes[0], lanRoute);
   assert.equal(await gateway.access.revokeDevice(paired.json().deviceId), true);
   assert.equal((await access()).status, 401);
   const before = gateway.access.hostId;
@@ -98,18 +106,51 @@ test('a LAN QR binds its one-use token to the private TLS listener and the same 
   assert.equal((await openPairing(gateway, 'lan')).status, 201);
 });
 
-test('built-in relay reconnects and carries authenticated HTTPS, writes and WebSockets', { timeout: 15000 }, async t => {
+test('native route discovery preserves an independent Tailscale and routed relay', () => {
+  const ready = { remote: true, relay: true };
+  const gateway = new DSHConnectGateway({ stateFile: '/tmp/dsh-native-routes.json',
+    upstreamOrigin: 'http://127.0.0.1:3456', publicOrigin: 'https://computer.example.ts.net',
+    relayOrigin: 'https://relay.example', relayAccessOrigin: 'https://edge.example:8443', nativeRelayRoute: 'a'.repeat(32),
+  }, { store: new MemoryDeviceStore(), remoteReady: () => ready.remote, relayReady: () => ready.relay });
+  assert.deepEqual(gateway.connectionRoutes(), [
+    { kind: 'tailscale', base: 'https://computer.example.ts.net' },
+    { kind: 'relay', base: 'https://edge.example:8443/r/' + 'a'.repeat(32) },
+  ]);
+  ready.relay = false;
+  assert.deepEqual(gateway.connectionRoutes(), [{ kind: 'tailscale', base: 'https://computer.example.ts.net' }]);
+  ready.remote = false;
+  assert.deepEqual(gateway.connectionRoutes(), []);
+});
+
+for (const behindProxy of [false, true]) test((behindProxy ? 'proxied' : 'TLS') + ' relay reconnects and carries authenticated HTTPS, writes and WebSockets', { timeout: 15000 }, async t => {
   const credentials = await createLanCertificate('127.0.0.1');
   const leaf = forge.pki.certificateFromPem(credentials.cert);
   leaf.setExtensions([{ name: 'subjectAltName', altNames: [{ type: 2, value: '*.fixture.test' }] }]);
   leaf.sign(forge.pki.privateKeyFromPem(credentials.key), forge.md.sha256.create());
   const cert = forge.pki.certificateToPem(leaf);
   const seed = 'e'.repeat(64), route = 'f'.repeat(32);
-  let service = await startRelayServer({ origin: 'https://relay.fixture.test:0', seed, key: credentials.key, cert, port: 0 });
+  let service;
+  let origin = 'https://relay.fixture.test:0';
+  if (behindProxy) {
+    const proxy = tls.createServer({ key: credentials.key, cert }, client => {
+      const upstream = net.connect(service.port, '127.0.0.1');
+      upstream.on('error', () => client.destroy());
+      client.on('error', () => upstream.destroy());
+      client.once('close', () => upstream.destroy());
+      upstream.once('close', () => client.destroy());
+      client.pipe(upstream).pipe(client);
+    });
+    await listen(proxy);
+    origin = 'https://relay.fixture.test:' + proxy.address().port;
+    t.after(() => proxy.close());
+  }
+  const start = port => startRelayServer({ origin, behindProxy, seed, key: credentials.key, cert, port });
+  service = await start(0);
   t.after(() => service.close());
-  const endpoint = 'https://relay.fixture.test:' + service.port;
+  const endpoint = behindProxy ? origin : 'https://relay.fixture.test:' + service.port;
+  origin = endpoint;
   const settings = relaySettings({ endpoint, route, key: relayRouteKey(seed, route) });
-  const env = await fixture(t, { gateway: { publicOrigin: settings.origin } });
+  const env = await fixture(t, { gateway: { publicOrigin: behindProxy ? 'https://fixed.fixture.test' : settings.origin, relayOrigin: settings.origin } });
   const fetch = (path, options = {}) => secureRequest(new URL(path, settings.origin), { ca: cert, ...options });
   assert.equal((await fetch('/mobile-access/health')).status, 503);
   const invalid = new WebSocket(endpoint.replace('https:', 'wss:') + '/v1/connect', { ca: cert, lookup: localDns,
@@ -117,7 +158,7 @@ test('built-in relay reconnects and carries authenticated HTTPS, writes and WebS
   const [, response] = await once(invalid, 'unexpected-response');
   assert.equal(response.statusCode, 403);
   invalid.on('error', () => {}); invalid.terminate();
-  const agent = startRelayAgent({ settings, gatewayPort: env.port, ca: cert, lookup: localDns });
+  const agent = startRelayAgent({ settings, gatewayPort: env.gateway.relayServer?.address().port ?? env.port, ca: cert, lookup: localDns });
   t.after(() => agent.close());
   const waitOnline = async () => {
     for (let attempt = 0; attempt < 100 && !agent.online; attempt++) await new Promise(resolve => setTimeout(resolve, 50));
@@ -127,7 +168,8 @@ test('built-in relay reconnects and carries authenticated HTTPS, writes and WebS
   assert.equal((await fetch('/mobile-access/health')).status, 200);
   assert.equal((await fetch('/api/foreverweb/devices')).status, 404);
   assert.equal((await fetch('/mobile-access/status')).status, 401);
-  const opened = await openPairing(env.gateway, 'remote');
+  env.gateway.relayReady = () => agent.online;
+  const opened = await openPairing(env.gateway, behindProxy ? 'relay' : 'remote');
   assert.equal(opened.status, 201);
   assert.equal(new URL(opened.pairUrl).origin, settings.origin);
   const browserPost = (path, data, headers = {}) => fetch(path, { method: 'POST', data,
@@ -150,9 +192,68 @@ test('built-in relay reconnects and carries authenticated HTTPS, writes and WebS
   await service.close();
   for (let attempt = 0; attempt < 100 && agent.online; attempt++) await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(agent.online, false);
-  service = await startRelayServer({ origin: endpoint, seed, key: credentials.key, cert, port: Number(new URL(endpoint).port) });
+  service = await start(behindProxy ? 0 : Number(new URL(endpoint).port));
   await waitOnline();
   assert.equal((await fetch('/mobile-access/health')).status, 200);
+});
+
+test('two native clients keep independent pairings on two computers at a shared relay address', { timeout: 20000 }, async t => {
+  const credentials = await createLanCertificate('127.0.0.1');
+  const leaf = forge.pki.certificateFromPem(credentials.cert);
+  leaf.setExtensions([{ name: 'subjectAltName', altNames: [{ type: 2, value: '*.fixture.test' }] }]);
+  leaf.sign(forge.pki.privateKeyFromPem(credentials.key), forge.md.sha256.create());
+  const cert = forge.pki.certificateToPem(leaf);
+  let relay;
+  const front = tls.createServer({ key: credentials.key, cert }, client => {
+    const peer = net.connect(relay.port, '127.0.0.1');
+    client.on('error', () => peer.destroy());
+    peer.on('error', () => client.destroy());
+    client.on('close', () => peer.destroy());
+    peer.on('close', () => client.destroy());
+    client.pipe(peer).pipe(client);
+  });
+  await listen(front);
+  t.after(() => front.close());
+  const port = front.address().port;
+  const endpoint = 'https://relay.fixture.test:' + port;
+  const deviceOrigin = 'https://device.fixture.test:' + port;
+  const seed = 'd'.repeat(64);
+  const routes = ['a'.repeat(32), 'b'.repeat(32)];
+  relay = await startRelayServer({ origin: endpoint, deviceOrigin, behindProxy: true, dedicatedRoute: routes[0], seed, port: 0 });
+  t.after(() => relay.close());
+  const pairings = [];
+  const gateways = [];
+  for (const [index, route] of routes.entries()) {
+    const settings = relaySettings({ endpoint, deviceOrigin, route, key: relayRouteKey(seed,route), routed: index === 1 });
+    const env = await fixture(t, { gateway: { publicOrigin: 'https://fixed.fixture.test', relayOrigin: deviceOrigin, nativeRelayRoute: index ? route : undefined } });
+    gateways.push(env.gateway);
+    const agent = startRelayAgent({settings, gatewayPort: env.gateway.relayServer.address().port, ca:cert, lookup:localDns});
+    t.after(() => agent.close());
+    for (let n = 0; n < 100 && !agent.online; n++) await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(agent.online,true);
+    env.gateway.relayReady = () => agent.online;
+    const clients = [];
+    for (const label of ['Phone', 'Tablet']) {
+      const opened = await openPairing(env.gateway,'relay');
+      assert.equal(new URL(opened.pairUrl).pathname, (index ? '/r/' + route : '') + '/mobile-access/pair');
+      const paired = await secureRequest(deviceOrigin + '/mobile-access/auth/pair', {ca:cert,method:'POST',
+        headers:{connection:'close', origin:deviceOrigin,'content-type':'application/json',...(index ? {'x-dsh-target':route} : {})},
+        data:{token:opened.token,label}});
+      assert.equal(paired.status,201);
+      clients.push({cookie:cookies(paired), id:paired.json().deviceId});
+    }
+    pairings.push(clients);
+  }
+  const status = (host, device) => secureRequest(deviceOrigin + '/mobile-access/status', {ca:cert,
+    headers:{connection:'close', ...(host ? {'x-dsh-target':routes[host],'x-dsh-device-cookie':device.cookie} : {cookie:device.cookie})}});
+  for (const index of [1,0,1]) {
+    for (const client of pairings[index]) assert.equal((await status(index,client)).status,200);
+    assert.equal((await status(index,pairings[1-index][0])).status,401);
+  }
+  await gateways[1].access.revokeDevice(pairings[1][0].id);
+  assert.equal((await status(1,pairings[1][0])).status,401);
+  assert.equal((await status(1,pairings[1][1])).status,200);
+  assert.equal((await status(0,pairings[0][0])).status,200);
 });
 
 async function fixture(t, options = {}) {
@@ -229,6 +330,23 @@ async function fixture(t, options = {}) {
   return { get gateway() { return gateway; }, get port() { return gateway.address().port; }, counters, paths, pair, lateDeniedStarted, releaseLateDenied,
     async restart() { await gateway.close(); gateway = new DSHConnectGateway(input, dependencies); await gateway.start(); } };
 }
+
+test('session notification registration needs the paired cookie and CSRF and ends on revocation', async t => {
+  const env = await fixture(t);
+  const paired = await env.pair();
+  const endpoint = '/mobile-access/notices';
+  const payload = { session: 'session-1', token: 'fixture', route: 'da3f14ba-0942-4c83-bcc0-602ea100680c', background: true };
+  assert.equal((await post(env.port, endpoint, payload)).status, 401);
+  assert.equal((await post(env.port, endpoint, payload, { cookie: paired.cookie })).status, 403);
+  env.gateway.push.send = async () => {};
+  const headers = { cookie: paired.cookie, 'x-dsh-mobile-csrf': paired.csrf };
+  const registered = await post(env.port, endpoint, payload, headers);
+  assert.equal(registered.status, 200);
+  assert.equal(registered.json().registered, true);
+  assert.equal(env.gateway.push.subscriptions.get(paired.deviceId).expiresAt, paired.response.json().deviceExpiresAt);
+  await env.gateway.access.revokeDevice(paired.deviceId);
+  assert.equal(env.gateway.push.subscriptions.size, 0);
+});
 
 test('authenticated status and stock entry preserve existing authorization and hide credentials', { timeout: 10000 }, async t => {
   const env = await fixture(t);

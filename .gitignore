@@ -4,8 +4,13 @@ node_modules/
 .idea/
 local.properties
 *.p12
+*.pfx
+*.key
+*.keystore
 *.p7b
 *.cer
+*.jks
+*.pem
 *.csr
 *.hap
 *.app
@@ -17,3 +22,6 @@ LOG.md
 HANDOFF.md
 Start-Review.ps1
 cache/
+/_data/release-history/
+/_data/release-evidence/
+push-directory.txt

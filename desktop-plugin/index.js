@@ -35,7 +35,7 @@ export async function apply(ctx, config = {}) {
   let configurationError;
   const stateDirectory = await stateDirectoryFor(process.env.DSH_HOME || join(homedir(), '.dsh'), config.stateDirectory);
   const updates = updateController(ctx, stateDirectory, config);
-  if (!config.publicOrigin && config.relayConfigFile) {
+  if (config.relayConfigFile) {
     try { relay = await readRelaySettings(config.relayConfigFile); }
     catch { configurationError = '跨网中继配置无法读取。'; }
   }
@@ -51,15 +51,16 @@ export async function apply(ctx, config = {}) {
       if (!isAbsolute(stateDirectory)) throw new Error('配对状态目录必须是绝对路径。');
       gateway = new DSHConnectGateway({
         listenHost: '127.0.0.1', listenPort: config.listenPort ?? 3446,
-        upstreamOrigin: ctx.webServer.getOrigin(), publicOrigin, lan,
+        upstreamOrigin: ctx.webServer.getOrigin(), publicOrigin, relayOrigin: relay?.origin, relayAccessOrigin: relay?.transportOrigin, nativeRelayRoute: relay?.routed ? relay.route : undefined, lan,
         mobileDisabledPlugins: config.mobileDisabledPlugins || [],
         stateFile: join(stateDirectory, 'devices.json'),
         deviceTtlMs: (config.deviceLifetimeDays ?? 90) * 86400000,
         sessionTtlMs: (config.sessionLifetimeHours ?? 8) * 3600000,
       }, { authenticatedUrl: () => ctx.connection.authenticatedUrl(ctx.webServer.getOrigin()),
-        remoteReady: () => !relay || relayAgent?.online === true, configurationEditable: () => Boolean(ctx.get?.('configEditor')) });
+        remoteReady: () => Boolean(config.publicOrigin) || !relay || relayAgent?.online === true,
+        relayReady: () => relayAgent?.online === true, configurationEditable: () => Boolean(ctx.get?.('configEditor')) });
       await gateway.start();
-      if (relay) relayAgent = startRelayAgent({ settings: relay, gatewayPort: gateway.address().port });
+      if (relay) relayAgent = startRelayAgent({ settings: relay, gatewayPort: gateway.relayServer?.address().port ?? gateway.address().port });
       const running = gateway;
       let refreshing = false;
       const refreshNetwork = async () => {

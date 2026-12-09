@@ -24,6 +24,7 @@ async function mount(overrides = {}, options = {}) {
   let module, component, index = 0;
   const states = [], refs = [], requests = [], effects = [], intervals = [];
   const deviceList = options.devices ?? devices;
+  const pairingLifetime = options.pairingLifetime ?? 600000;
   const activeStatus = { ...status, ...overrides };
   const react = {
     createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat() }),
@@ -46,7 +47,7 @@ async function mount(overrides = {}, options = {}) {
       const target = deviceList.find(device => device.id === entry.body.deviceId);
       return response({ device: { ...target, label: entry.body.label.trim() } });
     }
-    if (entry.url.endsWith('/pairing/open')) return response({ pairUrl: 'https://computer.example/pair#token=fixture', qrSvg: '<svg></svg>', expiresAt: Date.now() + 600000 });
+    if (entry.url.endsWith('/pairing/open')) return response({ pairUrl: 'https://computer.example/pair#token=fixture', qrSvg: '<svg></svg>', expiresAt: Date.now() + pairingLifetime });
     return response({});
   };
   const window = { __ModuleLoader__: { load(value) { module = value.factory(name => name === 'react' ? react : {}); } } };
@@ -169,7 +170,7 @@ test('pairing controls keep their width while the label changes', async () => {
   nodes = view.render();
   assert.equal(button(nodes, '收起').props.style.minWidth, '116px', 'the same control keeps its width when it becomes 收起');
   assert.equal(button(nodes, '复制链接').props.style.minWidth, '108px');
-  assert.ok(nodes.find(node => String(node.props.className || '') === 'dfw-note' && text(node).includes('手机扫码完成配对')));
+  assert.ok(nodes.find(node => node.props['aria-label'] === '配对二维码' && node.props.dangerouslySetInnerHTML?.__html));
 });
 
 test('an unconfigured installation keeps its setup and update controls', async () => {
@@ -195,12 +196,25 @@ test('same-network pairing presents the temporary link and a permanent QR', asyn
   nodes = view.render();
   assert.ok(button(nodes, '复制链接'));
   assert.equal(button(nodes, '复制应用链接'), undefined);
-  assert.equal(nodes.find(node => node.props['aria-label'] === '配对二维码'), undefined);
+  assert.ok(nodes.find(node => node.props['aria-label'] === '配对二维码'));
   button(nodes, '永久链接').props.onClick();
   nodes = view.render();
+  assert.ok(nodes.find(node => node.props['aria-label'] === '等待生成二维码'));
   button(nodes, '生成二维码').props.onClick();
   await flush();
   assert.equal(view.requests.at(-1).body.mode, 'lan');
   nodes = view.render();
   assert.ok(nodes.find(node => node.props['aria-label'] === '配对二维码'));
+});
+
+test('expired temporary pairing keeps the QR space and drops the unusable link', async () => {
+  const view = await mount({ localNetwork: true }, { pairingLifetime: -1 });
+  button(view.render(), '临时链接').props.onClick();
+  button(view.render(), '生成链接').props.onClick();
+  await flush();
+  const nodes = view.render();
+  assert.ok(nodes.some(node => node.props['aria-label'] === '二维码已过期'));
+  assert.ok(!nodes.some(node => node.props['aria-label'] === '配对二维码'));
+  assert.equal(nodes.find(node => node.type === 'input' && node.props['aria-label'] === '临时链接').props.value, '');
+  assert.ok(button(nodes, '复制链接').props.disabled);
 });
