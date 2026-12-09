@@ -270,6 +270,15 @@ async function fixture(t, options = {}) {
     }
     paths.push(req.url);
     if (req.headers.cookie !== 'dsh-auth-fixture=fixture.cookie') { res.writeHead(401); res.end('host authentication required'); return; }
+    if (options.echoRpc && url.pathname.startsWith('/api/') && req.method === 'POST') {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const payload = JSON.parse(Buffer.concat(chunks));
+      if (url.pathname !== '/api/' + payload.method) { res.writeHead(400); res.end(); return; }
+      res.setHeader('content-type', 'application/json');
+      res.end(JSON.stringify({ type: 'server-response', rpcId: payload.rpcId, result: { ok: true, value: payload.payload.args } }));
+      return;
+    }
     if (url.pathname === '/late-denied') {
       startLateDenied(); await lateDeniedReleased; res.writeHead(401); res.end('old Host credential'); return;
     }
@@ -330,6 +339,24 @@ async function fixture(t, options = {}) {
   return { get gateway() { return gateway; }, get port() { return gateway.address().port; }, counters, paths, pair, lateDeniedStarted, releaseLateDenied,
     async restart() { await gateway.close(); gateway = new DSHConnectGateway(input, dependencies); await gateway.start(); } };
 }
+
+test('paired Harmony clients can forward host catalogs, plugin commands and seq pagination', async t => {
+  const env = await fixture(t, { echoRpc: true });
+  const paired = await env.pair();
+  const headers = { cookie: paired.cookie, 'x-dsh-mobile-csrf': paired.csrf };
+  const calls = [
+    ['commands/list', { agentId: 'fixture-agent' }],
+    ['permissionPresets/catalog', {}],
+    ['session/modelCatalog', {}],
+    ['session/page', { request: { address: { kind: 'session', sessionId: 'session-1' }, maxMessages: 12, beforeSeq: 64 } }],
+  ];
+  for (const [method, args] of calls) {
+    const rpcId = 'fixture-' + method;
+    const reply = await post(env.port, '/api/' + method, { type: 'client-request', rpcId, method, payload: { args } }, headers);
+    assert.equal(reply.status, 200);
+    assert.deepEqual(reply.json(), { type: 'server-response', rpcId, result: { ok: true, value: args } });
+  }
+});
 
 test('session notification registration needs the paired cookie and CSRF and ends on revocation', async t => {
   const env = await fixture(t);
