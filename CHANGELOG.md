@@ -10,7 +10,8 @@
 - 鸿蒙工作台右栏底部多余横条：网页侧不再自己预留系统手势区（应用的原生布局已经避让，其 `handset-layout.js` 也把 `--dsc-inset-bottom` 归零，之前被内联样式盖掉），右栏停靠面板隐藏覆盖式滚动条，右栏不再产生横向溢出。
 - 测试脚本清掉外部 `HTTP(S)_PROXY`／`NODE_USE_ENV_PROXY`：本机回环夹具不该被开发机的代理接管，中继 TLS 三项用例之前因此在本地必挂。
 - 仓库整理：设置页的兜底标识从旧圆环标记换成 `brand.svg` 同一份字形（新增用例断言两者逐字节一致，并扫描全仓不再出现 `stroke-dasharray`／`<circle>`）；删掉无引用、仍是旧深色圆角鲸鱼的 `branding/dsh-whale-256.png`；README、插件 README、验证记录与手机端手记按 1.3.4 的实现对齐（版本徽标、点阵图标、多网卡同网发现、配对卡片的线路与地址、鸿蒙原生壳的安全区协作）。
-- 146 项测试通过。
+- Orca 项目栏图标：仓库根新增 `icon.png`（512px 点阵鲸鱼瓦片，与 `branding/dsh-icon-512.png` 逐字节相同，由 `Build-Brand.ps1` 同一趟生成，`-Check` 一并复验）。Orca 按 `favicon`／`logo`／`app-icon`／`icon` 的顺序在仓库根或 `public/`、`app/`、`src/`、`assets/`、`static/` 下找 PNG 或 WebP（≤256 KB）当项目图标，找不到才退到 homepage favicon 或 GitHub 头像；新增用例校验这份图标的同源与体积，源码 ZIP 一并收录。
+- 147 项测试通过。
 
 ## 1.3.3
 

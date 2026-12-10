@@ -101,6 +101,18 @@ test('the traced artwork still records where it came from', async () => {
   assert.deepEqual([header.width, header.height], [1024, 1024], 'the HarmonyOS launcher artwork is kept at its own size');
 })
 
+test('the Orca project icon is the shipped dot-matrix tile', async () => {
+  // Orca reads a project's sidebar icon out of the repository: the first PNG or
+  // WebP of favicon/logo/app-icon/icon under the root or public/, app/, src/,
+  // assets/, static/ wins, then package.json's homepage favicon, then the GitHub
+  // avatar. It caps that file at 256 KB, so icon.png is the entry point here.
+  const icon = await repoBytes('icon.png');
+  assert.ok(icon.length <= 262144, 'Orca caps a project icon at 256 KB, got ' + icon.length);
+  const header = decode(icon);
+  assert.deepEqual([header.width, header.height], [512, 512], 'the launcher tile at a size every picker can crop');
+  assert.deepEqual(icon, await repoBytes('branding/dsh-icon-512.png'), 'the project icon is the generated tile, not a second drawing');
+})
+
 test('the settings entry falls back to the same glyph the host injects', async () => {
   const glyph = await read('brand.svg');
   const client = await read('client.js');

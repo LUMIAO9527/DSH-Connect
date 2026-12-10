@@ -148,6 +148,10 @@ foreach ($name in $iconFiles.Keys) {
     $binaries[$target] = $rendered.bytes
     Write-Verbose ('{0}: {1}px, {2}' -f $target, $size, $(if ($rendered.coarse) { 'coarse lattice' } else { 'drawn discs' }))
 }
+# Orca reads a project's sidebar icon out of the repository root (favicon/logo/
+# app-icon/icon, PNG or WebP, <= 256 KB), so the 512px tile also lives at the
+# root. It is the same generated bitmap, never a hand-copied second drawing.
+$binaries['icon.png'] = $binaries['branding\dsh-icon-512.png']
 $iconLines = foreach ($name in $iconFiles.Keys) {
     $bytes = [Convert]::ToBase64String($binaries[$iconFiles[$name][0]])
     '    ' + ($name | ConvertTo-Json -Compress) + ': ' + ("'data:image/png;base64,$bytes'" | ConvertTo-Json -Compress)

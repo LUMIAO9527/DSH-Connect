@@ -73,6 +73,8 @@ npm test
 
 `desktop-plugin/` 为电脑插件与浏览器入口，`branding/` 为图形资源，`tools/` 为发布检查；Release TGZ 是推荐的安装入口。`branding/Build-Brand.ps1` 用 Windows PowerShell 的 System.Drawing 出 PNG，只在 Windows 上跑；CI 由 `npm test` 里的 `desktop-plugin/tests/brand-icons.test.mjs` 做便携校验（图标与字形同源、全仓无旧圆环几何）。
 
+仓库根 `icon.png` 是 Orca 项目栏读取的项目图标：Orca 按 `favicon`／`logo`／`app-icon`／`icon` 的顺序在仓库根或 `public/`、`app/`、`src/`、`assets/`、`static/` 下找 PNG 或 WebP（≤256 KB），找不到才退到 `package.json` 的 homepage 图标或 GitHub 头像。这里的 512px 点阵瓦片与 `branding/dsh-icon-512.png` 逐字节相同、由 `branding/Build-Brand.ps1` 同一趟生成（`-Check` 一并复验），`npm test` 校验同源与体积。
+
 验证与变更见 [验证记录](docs/VALIDATION.md) 和 [更新日志](CHANGELOG.md)。
 
 ## 许可与来源

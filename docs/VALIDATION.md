@@ -2,15 +2,15 @@
 
 ## 1.3.4（2026-12-10）
 
-- 图标：`python branding/Trace-WhaleDots.py` 从 `branding/hm/whale-launcher.png`（与 `DSH-Connect-HM/phone/AppScope/resources/base/media/whale_launcher.png` 逐字节相同）描出 992 个点阵圆点与灰阶，写入 `branding/whale-dots.json`；`branding/Build-Brand.ps1` 由此生成 `branding/whale-icon.svg`、圆角展示版、`desktop-plugin/icon.svg`、`desktop-plugin/brand.svg`、四个 PNG 与 `lib/icons.mjs`、`lib/brand.mjs`，`-Check` 复验一致。
+- 图标：`python branding/Trace-WhaleDots.py` 从 `branding/hm/whale-launcher.png`（与 `DSH-Connect-HM/phone/AppScope/resources/base/media/whale_launcher.png` 逐字节相同）描出 992 个点阵圆点与灰阶，写入 `branding/whale-dots.json`；`branding/Build-Brand.ps1` 由此生成 `branding/whale-icon.svg`、圆角展示版、`desktop-plugin/icon.svg`、`desktop-plugin/brand.svg`、四个 PNG、仓库根 `icon.png`（与 512px 瓦片同一份字节）与 `lib/icons.mjs`、`lib/brand.mjs`，`-Check` 复验一致（11 项）。
 - 描图复验：按同一 1024 网格重绘后与原图并排比较（`_wip/render/traced-compare.png`），轮廓、尾叶、胸鳍、腹部浅带与头顶水柱位置一致；不透明像素 104848 对原图 107406（半径取 0.49 倍点距所致）。
 - 渲染检查：128/64/32/24px 的 `icon.svg`（矢量点阵）、180/192/512px PNG、16/20/24/32/64px 的单色字形，在浅色与深色背景各出一张对照图（`_wip/render/icons.png`）；旧 R1C 图标与鸿蒙启动器原图同图对照。180/192 走粗点阵重采样，512 走完整点阵。
-- 新增 5 项图标用例：清单图标是鸿蒙点阵而非旧圆环、字形为单色 currentColor、四个 PNG 解码后尺寸与 maskable 安全区留白、描图数据仍记录来源、仓库内不再有 R1C 资源与引用；其中 PNG 断言由测试内的最小 PNG 解码器逐像素完成。2026-12-10 的整理再补 1 项（设置页兜底字形与 `brand.svg` 逐字节一致），并把「无 R1C 残留」用例扩到 `branding/` 与 `desktop-plugin/` 的全部文本资产。
+- 新增 5 项图标用例：清单图标是鸿蒙点阵而非旧圆环、字形为单色 currentColor、四个 PNG 解码后尺寸与 maskable 安全区留白、描图数据仍记录来源、仓库内不再有 R1C 资源与引用；其中 PNG 断言由测试内的最小 PNG 解码器逐像素完成。2026-12-10 的整理再补 2 项（设置页兜底字形与 `brand.svg` 逐字节一致、仓库根 `icon.png` 与 `branding/dsh-icon-512.png` 逐字节一致且 ≤256 KB），并把「无 R1C 残留」用例扩到 `branding/` 与 `desktop-plugin/` 的全部文本资产。
 - 同网发现：多网卡时按「无线优先、子网更窄、家用网段优先」排序取一个地址；之前有线+无线同时在线时 `localNetworkAddress()` 返回空，`refreshNetwork` 会把正在服务的同网监听拆掉。新增 1 项用例覆盖三种多网卡组合，原用例按新行为更新。
 - 右栏底条：`mobile-client.js` 在鸿蒙原生外壳里不再写入 `--dsc-inset-bottom`（该值此前内联盖掉了 `DSH-Connect-HM` 的 `handset-layout.js` 里 `--dsc-inset-bottom: 0px`，使网页在原生已避让手势区的容器里再留一条空白），`mobile.css` 在 `data-dsh-connect-surface=harmony` 下把该值归零、给右栏加 `overflow:hidden` 并隐藏停靠面板的覆盖式滚动条。新增 3 项用例：原生外壳不写该变量、浏览器键盘打开时写 0、右栏规则不含底部边框/滚动条槽。
 - 设置页在链接框下新增线路说明行（「手机连接同一个 Wi-Fi，打开 <地址>」/「跨网络可用，经由中继 <地址>」/「经由固定 HTTPS 地址 <地址>」），切换连接方式同步更新；新增 1 项用例断言文案与地址。
-- 完整回归 **146 项通过、0 失败、0 跳过**（1.3.4 发布时为 145 项，2026-12-10 的整理新增 1 项兜底图标用例）；`npm run check` 通过。
-- 测试脚本清掉外部 `HTTP(S)_PROXY`、`NODE_USE_ENV_PROXY`：本机回环夹具（`*.fixture.test`）不该由开发机代理接管，本机代理开启时中继 TLS 三项用例必挂，清掉后 146 项全绿。
+- 完整回归 **147 项通过、0 失败、0 跳过**（1.3.4 发布时为 145 项；2026-12-10 的整理新增 2 项：设置页兜底字形与 `brand.svg` 一致、Orca 项目图标与品牌瓦片一致）；`npm run check` 通过。
+- 测试脚本清掉外部 `HTTP(S)_PROXY`、`NODE_USE_ENV_PROXY`：本机回环夹具（`*.fixture.test`）不该由开发机代理接管，本机代理开启时中继 TLS 三项用例必挂，清掉后 147 项全绿。
 
 ### 仓库整理（2026-12-10）
 
@@ -20,8 +20,9 @@
 - 依赖核对：`package.json` 与 `desktop-plugin/package.json` 的 5 个运行期依赖都有真实引用（`@deepseek-ai/schemastery`、`qrcode`、`ws`、`yaml` 为静态导入，`node-forge` 由 `lan.mjs` 动态 `import()` 签发局域网证书），无冗余依赖；两份 `files` 白名单经 `tools/sync-package.mjs --check` 与 TGZ 回读确认为同一份。
 - 文档对齐：README 版本徽标改 1.3.4、主屏幕图标改称点阵鲸鱼、补多网卡同网发现与配对卡片线路+地址、补鸿蒙原生壳安全区协作；`desktop-plugin/README.md` 补同网选路与线路说明行；本记录修正 `136` 与 `145` 的计数矛盾；`CHANGELOG.md` 与 `HANDOFF-phone-ui.md` 按当前实现更新。
 - CI 只在 `.github/workflows/ci.yml` 加说明注释（图标校验为何只在 Windows 上跑 `Build-Brand.ps1`，便携部分由 `npm test` 覆盖），工作流步骤与行为不变。
-- 打包复验：`Build-Release.ps1` 通过，TGZ 40 个文件、源码 ZIP 86 个条目回读一致，`SHA256SUMS.txt` 三件套齐全，收尾 `branding/Build-Brand.ps1 -Check` 输出 `Brand assets verified: 10`。明细见 `_wip/repo-cleanup/SUMMARY.md`。
-- 未验：真机/模拟器上的右栏视觉（需装 1.3.4 并重启 DSH），以及手机端在同网与中继之间的实际切换。
+- Orca 项目图标：读 Orca 1.4.301 的 `resources/app.asar`（`out/main`）确认取图顺序 —— 先按 `favicon`、`public/favicon`、`app/favicon`、`app/icon`、`src/favicon`、`src/app/icon`、`assets/favicon`、`assets/icon`、`static/favicon`、`logo`、`public/logo`、`public/icon`、`src-tauri/icons/icon`、`app-icon`、`icon` 乘 `.png`/`.webp` 得到 30 个候选，逐个要求「是文件、≤262144 B、内容嗅探为 PNG 或 WebP」（`262144`、`[".png",".webp"]`、`image/png`/`image/webp` 三处常量）；30 个都不中才去读 `index.html` 等入口文件的 `<link rel=icon>`，再退到 `package.json` homepage favicon，最后回退到 GitHub 头像。据此在仓库根新增 `icon.png`（512px 点阵瓦片，69444 B < 256 KB），由 `branding/Build-Brand.ps1` 与 `branding/dsh-icon-512.png` 同一趟生成（`-Check` 计数 10 → 11，重跑后 `git status` 不变，说明是确定性产物而非手工拷贝），新增用例校验同源与体积，源码 ZIP 收录该文件（条目 86 → 87）。按同一取图算法在本工作树实跑，命中「第 29 个候选 `icon.png`，69444 B，image/png」；在尚未加入该文件的主检出 `D:/Programs/AppLab/DSH-Connect` 上实跑则为「30 个候选全不中」，与 `profile-state.db` 里该项目现存 `repoIcon.source = "github"`（`https://github.com/LUMIAO9527.png?size=64`）一致 —— 已注册项目的图标在注册时探测一次并连 data URL 一起存库，所以本机项目栏仍显示旧头像，需要用户在项目图标菜单里选一次这张 PNG（或重新导入项目）才会刷新；本机 `orca computer` 的 Windows provider 被 PowerShell 以 `ScriptContainedMaliciousContent` 拦下，无法代用户点击。
+- 打包复验：`Build-Release.ps1` 通过，TGZ 40 个文件、源码 ZIP 87 个条目回读一致，`SHA256SUMS.txt` 三件套齐全，收尾 `branding/Build-Brand.ps1 -Check` 输出 `Brand assets verified: 11`。明细见 `_wip/repo-cleanup/SUMMARY.md`。
+- 未验：真机/模拟器上的右栏视觉（需装 1.3.4 并重启 DSH），手机端在同网与中继之间的实际切换，以及 Orca 项目栏换成新图标后的实际观感（需用户点一次）。
 
 ## 1.3.1（2026-11-10）
 

@@ -27,7 +27,7 @@ with tarfile.open(tgz, 'r:gz') as archive:
     assert descriptor['name'] == 'dsh-connect' and descriptor['version'] == version and descriptor['displayName'] == 'DSH Connect'
     assert any(entry.name == 'package/desktop-plugin/lib/configuration.mjs' for entry in members)
 
-files = [(root / name, name) for name in ['.gitattributes','.gitignore','README.md','CHANGELOG.md','LICENSE','package.json','package-lock.json','Build-Release.ps1']]
+files = [(root / name, name) for name in ['.gitattributes','.gitignore','README.md','CHANGELOG.md','LICENSE','package.json','package-lock.json','Build-Release.ps1','icon.png']]
 excluded = {'node_modules','oh_modules','.hvigor','.idea','.preview','_wip','build','__pycache__'}
 for folder in ['desktop-plugin','branding','tools','docs','.github']:
     for source in sorted((root / folder).rglob('*')):
