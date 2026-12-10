@@ -26,7 +26,11 @@
     setLayoutValue('--dsc-viewport', view && Math.abs(window.innerHeight - view.height) > 1 ? `${view.height}px` : '100dvh');
     // ArkWeb and browsers expose the actual overlap with the system gesture area.
     // Only interactive content avoids it; page and drawer backgrounds extend underneath.
-    setLayoutValue('--dsc-inset-bottom', view && window.innerHeight - view.height > 120 ? '0px' : 'env(safe-area-inset-bottom,0px)');
+    // The Harmony app already keeps its own surfaces above the gesture bar and
+    // zeroes this inset in its handset stylesheet, so an inline value here would
+    // hand the right column and the composer a second empty strip at the bottom.
+    if (native) root.style.removeProperty('--dsc-inset-bottom');
+    else setLayoutValue('--dsc-inset-bottom', view && window.innerHeight - view.height > 120 ? '0px' : 'env(safe-area-inset-bottom,0px)');
     if (media.matches || native) {
       const viewport = document.querySelector('meta[name="viewport"]');
       if (viewport) {

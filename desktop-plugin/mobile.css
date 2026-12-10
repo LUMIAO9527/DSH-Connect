@@ -1,5 +1,9 @@
 /* Shared touch layout for the Harmony app and paired browser. */
 :root[data-dsh-connect-mobile]{--dsc-accent:#4d6bfe;--dsc-page-gutter:12px;--dsc-inset-bottom:env(safe-area-inset-bottom,0px);--dsc-viewport:100dvh}
+/* Inside the Harmony app the native layout already ends above the gesture bar
+   and owns that inset; a second reservation shows up as an empty strip along the
+   bottom of the workbench, so the web page adds none of its own. */
+:root[data-dsh-connect-mobile][data-dsh-connect-surface=harmony]{--dsc-inset-bottom:0px}
 html[data-dsh-connect-mobile],html[data-dsh-connect-mobile] body,html[data-dsh-connect-mobile] #root{height:var(--dsc-viewport);min-height:0;overscroll-behavior:none}
 html[data-dsh-connect-mobile]{overflow:hidden}
 html[data-dsh-connect-mobile] body{margin:0;-webkit-tap-highlight-color:transparent;overflow:hidden}
@@ -19,7 +23,15 @@ html[data-dsh-connect-mobile] body{margin:0;-webkit-tap-highlight-color:transpar
 [data-dsh-connect-mobile] [data-dsc-frame][data-sidebar-drawer]>[data-shell-leading]{top:4px;inset-inline-start:var(--dsc-page-gutter)}
 [data-dsh-connect-mobile] [data-dsc-frame][data-sidebar-drawer] [data-sidebar-opener]{width:32px;height:36px}
 [data-dsh-connect-mobile] [data-phase=hero] [data-conversation-header-corner] [data-sidebar-right-expand]{display:none}
-[data-dsh-connect-mobile] [data-rightbar-col]{box-sizing:border-box;position:absolute!important;grid-area:auto!important;inset:0!important;width:100%!important;max-width:100%;padding-bottom:var(--dsc-inset-bottom);z-index:43;border:0!important}
+[data-dsh-connect-mobile] [data-rightbar-col]{box-sizing:border-box;position:absolute!important;grid-area:auto!important;inset:0!important;width:100%!important;max-width:100%;padding-bottom:var(--dsc-inset-bottom);z-index:43;border:0!important;overflow:hidden}
+/* The workbench scrolls inside its own panes. Overlay scrollbars would draw a
+   second bar along the bottom of the column on top of the gesture area, so the
+   column keeps the conversation's hidden-scrollbar treatment. */
+[data-dsh-connect-mobile] [data-rightbar-col] :is([data-dockkit-host=dock],[data-dockkit-empty],[data-dockkit-divider],[data-dockkit-pane],[data-sidebar-right-panel]){
+  scrollbar-width:none;
+  overscroll-behavior:contain;
+}
+[data-dsh-connect-mobile] [data-rightbar-col] :is([data-dockkit-host=dock],[data-dockkit-empty],[data-dockkit-divider],[data-dockkit-pane],[data-sidebar-right-panel])::-webkit-scrollbar{width:0;height:0}
 [data-dsh-connect-mobile] [data-dsc-frame][data-rightbar-collapsed]:not([data-rightbar-fullscreen])>[data-rightbar-col]{
   visibility:hidden;
   pointer-events:none;

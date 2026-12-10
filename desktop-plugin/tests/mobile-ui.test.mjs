@@ -6,7 +6,7 @@ const source = await readFile(new URL('../mobile-client.js', import.meta.url), '
 
 function page({ authenticated = true, native = false, wide = false, files = false, transport = 'connecting', fullscreen = false, shell = false, conversation = false, settings = false, nestedDialog = false, openMenu = false, viewport, drawer = false, hero = false, css = false, history = false } = {}) {
   class Element extends EventTarget {
-    constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = { setProperty(key, value) { this[key] = value; }, getPropertyValue(key) { return this[key] || ''; } }; }
+    constructor(tag) { super(); this.tagName = tag.toUpperCase(); this.children = []; this.dataset = {}; this.attrs = {}; this.style = { setProperty(key, value) { this[key] = value; }, getPropertyValue(key) { return this[key] || ''; }, removeProperty(key) { delete this[key]; } }; }
     setAttribute(key, value) { this.attrs[key] = String(value); }
     getAttribute(key) { return this.attrs[key] ?? null; }
     hasAttribute(key) { return key in this.attrs; }
@@ -456,11 +456,13 @@ test('closing a layer from the page releases the browser Back guard', () => {
   assert.deepEqual(app.historyCalls, ['push', 'back'], 'the guard entry is popped when the layer closes itself');
 });
 
-test('native Web immersion and browsers retain system safe insets while the keyboard is closed', () => {
+test('the native app owns the bottom inset while browsers keep their system safe area', () => {
   const app = page({ native: true, viewport: { innerHeight: 760, height: 760 } });
   const browser = page({ viewport: { innerHeight: 760, height: 760 } });
   const appStyle = app.document.documentElement.style, browserStyle = browser.document.documentElement.style;
-  assert.equal(appStyle['--dsc-inset-bottom'], 'env(safe-area-inset-bottom,0px)');
+  // The Harmony shell already ends above the gesture bar and zeroes the inset in
+  // its handset stylesheet; a value written here would add a second empty strip.
+  assert.equal('--dsc-inset-bottom' in appStyle, false);
   assert.equal(browserStyle['--dsc-inset-bottom'], 'env(safe-area-inset-bottom,0px)');
   assert.equal(app.viewportMeta.getAttribute('content'), 'width=device-width,initial-scale=1,viewport-fit=cover');
   assert.equal(browser.viewportMeta.getAttribute('content'), 'width=device-width,initial-scale=1,viewport-fit=cover');
@@ -469,14 +471,34 @@ test('native Web immersion and browsers retain system safe insets while the keyb
     current.window.visualViewport.dispatchEvent(new Event('resize'));
     current.frames.shift()();
     assert.equal(current.document.documentElement.style['--dsc-viewport'], '470.5px');
-    assert.equal(current.document.documentElement.style['--dsc-inset-bottom'], '0px');
     current.window.visualViewport.height = 760;
     current.window.dispatchEvent(new Event('resize'));
     current.frames.shift()();
   }
-  assert.equal(appStyle['--dsc-inset-bottom'], 'env(safe-area-inset-bottom,0px)');
+  assert.equal('--dsc-inset-bottom' in appStyle, false);
   assert.equal(browserStyle['--dsc-inset-bottom'], 'env(safe-area-inset-bottom,0px)');
   assert.equal(app.viewportMeta.getAttribute('content').match(/viewport-fit/g).length, 1);
+});
+
+test('a browser keyboard leaves no bottom inset behind the composer', () => {
+  const browser = page({ viewport: { innerHeight: 760, height: 600 } });
+  assert.equal(browser.document.documentElement.style['--dsc-inset-bottom'], '0px');
+});
+
+test('the right column adds no second bar along the bottom of the native workbench', async () => {
+  const css = await readFile(new URL('../mobile.css', import.meta.url), 'utf8');
+  // The Harmony app ends its own layout above the gesture bar, so the web page
+  // reserves none of it: an inset here was the unexplained strip under the
+  // workbench and the composer.
+  assert.match(css, /:root\[data-dsh-connect-mobile\]\[data-dsh-connect-surface=harmony\]\{--dsc-inset-bottom:0px\}/);
+  const column = css.match(/\[data-dsh-connect-mobile\] \[data-rightbar-col\]\{([^}]*)\}/)[1];
+  assert.match(column, /overflow:hidden/, 'nothing in the column can grow a page scrollbar');
+  assert.match(column, /border:0!important/, 'no divider line along the panel edge');
+  assert.doesNotMatch(column, /border-bottom|scrollbar-gutter|padding-bottom:[^;]*dvh/);
+  // Overlay scrollbars in the docked panes would draw their own horizontal bar
+  // over the gesture area; the column keeps the conversation's hidden scrollbars.
+  assert.match(css, /\[data-dsh-connect-mobile\] \[data-rightbar-col\] :is\(\[data-dockkit-host=dock\][^{]*::-webkit-scrollbar\{width:0;height:0\}/);
+  assert.match(css, /\[data-dsh-connect-mobile\] \[data-rightbar-col\] :is\(\[data-dockkit-host=dock\][^{]*\{[^}]*scrollbar-width:none/);
 });
 
 test('keyboard resize events share one layout update and use the native viewport when available', () => {
