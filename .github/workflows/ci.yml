@@ -14,5 +14,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci --ignore-scripts
+      # Icon set (branding assets, plugin icon, settings glyph): branding/Build-Brand.ps1
+      # needs Windows PowerShell's System.Drawing for the PNGs, so only its portable
+      # half runs here, as desktop-plugin/tests/brand-icons.test.mjs.
       - run: npm run check
       - run: npm test

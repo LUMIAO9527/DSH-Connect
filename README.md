@@ -3,7 +3,7 @@
 <p align="center">把电脑上的 DeepSeek Harness，带在身边。</p>
 
 <p align="center">
-  <a href="https://github.com/LUMIAO9527/DSH-Connect/releases/latest"><img src="https://img.shields.io/badge/release-1.3.1-4d6bfe" alt="release"></a>
+  <a href="https://github.com/LUMIAO9527/DSH-Connect/releases/latest"><img src="https://img.shields.io/badge/release-1.3.4-4d6bfe" alt="release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-2ea44f" alt="license"></a>
   <img src="https://img.shields.io/badge/platform-Windows%20%7C%20browser-0078D4" alt="platform">
 </p>
@@ -23,7 +23,7 @@
 
 ## 打开方式
 
-在手机浏览器打开电脑给出的链接，无需安装应用；也可以添加到主屏幕，使用 DeepSeek Harness 图标。工作区由电脑上的 DSH 提供，手机使用 Harness 自带的会话栏、侧栏和页签；插件负责移动排版、配对、连接恢复和传输。一个浏览器记住一台电脑，多台电脑就是多个链接。
+在手机浏览器打开电脑给出的链接，无需安装应用；也可以添加到主屏幕，图标是 DSH Connect 的点阵鲸鱼。工作区由电脑上的 DSH 提供，手机使用 Harness 自带的会话栏、侧栏和页签；插件负责移动排版、配对、连接恢复和传输。一个浏览器记住一台电脑，多台电脑就是多个链接。
 
 ## 两种链接
 
@@ -32,7 +32,7 @@
 | 永久链接 | 日常入口，存为书签或添加到主屏幕 | 长期 |
 | 临时链接 | 发给别人临时使用 | 10 分钟，只能使用一次 |
 
-永久链接里点「配对链接」生成一次性配对链接和二维码，新设备完成授权后即可长期使用。手机打开配对链接会自动完成配对；也可以把链接粘贴到配对页的输入框，或手动输入 43 位配对码。
+永久链接里点「配对链接」生成一次性配对链接和二维码，新设备完成授权后即可长期使用。手机打开配对链接会自动完成配对；也可以把链接粘贴到配对页的输入框，或手动输入 43 位配对码。链接框旁写明当前线路和手机要打开的确切地址（同一个 Wi-Fi、经由中继、经由固定 HTTPS），切换连接方式时同步更新。
 
 ## 下载
 
@@ -45,7 +45,7 @@
 
 ## 连接方式
 
-同一局域网内，插件自动选择可用的局域网地址并提供二维码，扫码完成配对并校验电脑身份。跨网使用内置 HTTPS 中继或固定 HTTPS 入口；中继部署见 [电脑插件 README](desktop-plugin/README.md)。
+同一局域网内，插件自动选择可用的局域网地址并提供二维码，扫码完成配对并校验电脑身份。多块网卡同时在线时按「无线优先、子网更窄、常见家用网段」取一个地址，不会因为插了网线就丢掉同网入口。跨网使用内置 HTTPS 中继或固定 HTTPS 入口；中继部署见 [电脑插件 README](desktop-plugin/README.md)。
 
 ## 主要体验
 
@@ -53,6 +53,7 @@
 - 保留 Token／上下文信息与排队消息；连接、错误和其他对话的待处理统一用全局通知。
 - 切网或回到前台自动恢复连接；文字流中断时读取快照，发送结果按原回执核对。
 - 连接状态可点开查看当前传输路径、设备名和地址。
+- 在鸿蒙客户端的原生壳里不重复避让：网页不再自己预留系统手势区，右栏底部不留多余空白。
 
 [首次使用、更新与卸载](docs/LIFECYCLE.md)
 
@@ -70,7 +71,7 @@ npm test
 ./Build-Release.ps1
 ```
 
-`desktop-plugin/` 为电脑插件与浏览器入口，`branding/` 为图形资源，`tools/` 为发布检查；Release TGZ 是推荐的安装入口。
+`desktop-plugin/` 为电脑插件与浏览器入口，`branding/` 为图形资源，`tools/` 为发布检查；Release TGZ 是推荐的安装入口。`branding/Build-Brand.ps1` 用 Windows PowerShell 的 System.Drawing 出 PNG，只在 Windows 上跑；CI 由 `npm test` 里的 `desktop-plugin/tests/brand-icons.test.mjs` 做便携校验（图标与字形同源、全仓无旧圆环几何）。
 
 验证与变更见 [验证记录](docs/VALIDATION.md) 和 [更新日志](CHANGELOG.md)。
 

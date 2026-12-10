@@ -5,12 +5,22 @@
 - 图标：`python branding/Trace-WhaleDots.py` 从 `branding/hm/whale-launcher.png`（与 `DSH-Connect-HM/phone/AppScope/resources/base/media/whale_launcher.png` 逐字节相同）描出 992 个点阵圆点与灰阶，写入 `branding/whale-dots.json`；`branding/Build-Brand.ps1` 由此生成 `branding/whale-icon.svg`、圆角展示版、`desktop-plugin/icon.svg`、`desktop-plugin/brand.svg`、四个 PNG 与 `lib/icons.mjs`、`lib/brand.mjs`，`-Check` 复验一致。
 - 描图复验：按同一 1024 网格重绘后与原图并排比较（`_wip/render/traced-compare.png`），轮廓、尾叶、胸鳍、腹部浅带与头顶水柱位置一致；不透明像素 104848 对原图 107406（半径取 0.49 倍点距所致）。
 - 渲染检查：128/64/32/24px 的 `icon.svg`（矢量点阵）、180/192/512px PNG、16/20/24/32/64px 的单色字形，在浅色与深色背景各出一张对照图（`_wip/render/icons.png`）；旧 R1C 图标与鸿蒙启动器原图同图对照。180/192 走粗点阵重采样，512 走完整点阵。
-- 新增 5 项图标用例：清单图标是鸿蒙点阵而非旧圆环、字形为单色 currentColor、四个 PNG 解码后尺寸与 maskable 安全区留白、描图数据仍记录来源、仓库内不再有 R1C 资源与引用；其中 PNG 断言由测试内的最小 PNG 解码器逐像素完成。
+- 新增 5 项图标用例：清单图标是鸿蒙点阵而非旧圆环、字形为单色 currentColor、四个 PNG 解码后尺寸与 maskable 安全区留白、描图数据仍记录来源、仓库内不再有 R1C 资源与引用；其中 PNG 断言由测试内的最小 PNG 解码器逐像素完成。2026-12-10 的整理再补 1 项（设置页兜底字形与 `brand.svg` 逐字节一致），并把「无 R1C 残留」用例扩到 `branding/` 与 `desktop-plugin/` 的全部文本资产。
 - 同网发现：多网卡时按「无线优先、子网更窄、家用网段优先」排序取一个地址；之前有线+无线同时在线时 `localNetworkAddress()` 返回空，`refreshNetwork` 会把正在服务的同网监听拆掉。新增 1 项用例覆盖三种多网卡组合，原用例按新行为更新。
 - 右栏底条：`mobile-client.js` 在鸿蒙原生外壳里不再写入 `--dsc-inset-bottom`（该值此前内联盖掉了 `DSH-Connect-HM` 的 `handset-layout.js` 里 `--dsc-inset-bottom: 0px`，使网页在原生已避让手势区的容器里再留一条空白），`mobile.css` 在 `data-dsh-connect-surface=harmony` 下把该值归零、给右栏加 `overflow:hidden` 并隐藏停靠面板的覆盖式滚动条。新增 3 项用例：原生外壳不写该变量、浏览器键盘打开时写 0、右栏规则不含底部边框/滚动条槽。
 - 设置页在链接框下新增线路说明行（「手机连接同一个 Wi-Fi，打开 <地址>」/「跨网络可用，经由中继 <地址>」/「经由固定 HTTPS 地址 <地址>」），切换连接方式同步更新；新增 1 项用例断言文案与地址。
-- 完整回归 **145 项通过、0 失败、0 跳过**；`npm run check` 通过。
-- 测试脚本清掉外部 `HTTP(S)_PROXY`、`NODE_USE_ENV_PROXY`：本机回环夹具（`*.fixture.test`）不该由开发机代理接管，本机代理开启时中继 TLS 三项用例必挂，清掉后 136 项全绿。
+- 完整回归 **146 项通过、0 失败、0 跳过**（1.3.4 发布时为 145 项，2026-12-10 的整理新增 1 项兜底图标用例）；`npm run check` 通过。
+- 测试脚本清掉外部 `HTTP(S)_PROXY`、`NODE_USE_ENV_PROXY`：本机回环夹具（`*.fixture.test`）不该由开发机代理接管，本机代理开启时中继 TLS 三项用例必挂，清掉后 146 项全绿。
+
+### 仓库整理（2026-12-10）
+
+- 图标残留清零：`desktop-plugin/client.js` 里旧圆环兜底的 `BRAND_SVG`（`<circle r=12.8 stroke-dasharray="70.595 9.830">` 加 `scale(0.92)` 的老鲸鱼摆位）换成与 `desktop-plugin/brand.svg` 逐字节相同的单色剪影字形；新增用例断言两者相等，「无 R1C 残留」用例改为扫描 `branding/` 与 `desktop-plugin/` 下除 `tests/`、`tools/` 外的全部 `.svg/.js/.mjs/.css/.json`，`stroke-dasharray`、`<circle`、`<ellipse>` 零命中。
+- 删除 `branding/dsh-whale-256.png`：1.0.x 时代的深色圆角鲸鱼 App 图标（256×256），全仓代码、构建脚本、打包清单、测试与文档均无引用；1.3.4 起图标体系只保留鸿蒙点阵那一套。
+- 保留并说明：`desktop-plugin/package-lock.json` 与根 `package-lock.json` 目前逐字节相同，但它是 `desktop-plugin/` 目录自带的锁文件（`repository.directory` 指向该目录，单独 `npm ci` 需要它），不属于废弃文件；`.gitignore` 与 `tools/package_release.py` 里针对已退役鸿蒙工程的排除项（`*.hap`、`.hvigor`、`oh-package-lock.json5` 等）是防御性规则，保留。
+- 依赖核对：`package.json` 与 `desktop-plugin/package.json` 的 5 个运行期依赖都有真实引用（`@deepseek-ai/schemastery`、`qrcode`、`ws`、`yaml` 为静态导入，`node-forge` 由 `lan.mjs` 动态 `import()` 签发局域网证书），无冗余依赖；两份 `files` 白名单经 `tools/sync-package.mjs --check` 与 TGZ 回读确认为同一份。
+- 文档对齐：README 版本徽标改 1.3.4、主屏幕图标改称点阵鲸鱼、补多网卡同网发现与配对卡片线路+地址、补鸿蒙原生壳安全区协作；`desktop-plugin/README.md` 补同网选路与线路说明行；本记录修正 `136` 与 `145` 的计数矛盾；`CHANGELOG.md` 与 `HANDOFF-phone-ui.md` 按当前实现更新。
+- CI 只在 `.github/workflows/ci.yml` 加说明注释（图标校验为何只在 Windows 上跑 `Build-Brand.ps1`，便携部分由 `npm test` 覆盖），工作流步骤与行为不变。
+- 打包复验：`Build-Release.ps1` 通过，TGZ 40 个文件、源码 ZIP 86 个条目回读一致，`SHA256SUMS.txt` 三件套齐全，收尾 `branding/Build-Brand.ps1 -Check` 输出 `Brand assets verified: 10`。明细见 `_wip/repo-cleanup/SUMMARY.md`。
 - 未验：真机/模拟器上的右栏视觉（需装 1.3.4 并重启 DSH），以及手机端在同网与中继之间的实际切换。
 
 ## 1.3.1（2026-11-10）

@@ -101,10 +101,44 @@ test('the traced artwork still records where it came from', async () => {
   assert.deepEqual([header.width, header.height], [1024, 1024], 'the HarmonyOS launcher artwork is kept at its own size');
 })
 
+test('the settings entry falls back to the same glyph the host injects', async () => {
+  const glyph = await read('brand.svg');
+  const client = await read('client.js');
+  const match = client.match(/const BRAND_SVG = ("(?:[^"\\]|\\.)*");/);
+  assert.ok(match, 'client.js keeps a mark for hosts that have not injected one');
+  const fallback = JSON.parse(match[1]);
+  // The host injects brand.svg as window.__DSH_CONNECT_BRAND__; the copy inside
+  // the bundle is only a fallback, so it has to be the same artwork, never the
+  // retired ring that used to sit beside the whale.
+  assert.equal(fallback, glyph.trim(), 'the fallback is brand.svg byte for byte');
+  assert.doesNotMatch(fallback, /stroke-dasharray|<circle/, 'no retired ring geometry');
+})
+
+// Every text asset the plugin ships or draws from, minus the test fixtures
+// (which quote the retired geometry on purpose) and the build helpers.
+async function shippedSources() {
+  const found = [];
+  for (const folder of ['../../branding', '../']) {
+    const base = new URL(folder + '/', import.meta.url);
+    for (const entry of await readdir(base, { recursive: true })) {
+      const relative = entry.replaceAll('\\', '/');
+      if (/(^|\/)(tests|tools|node_modules)\//.test(relative) || !/\.(svg|js|mjs|css|json)$/.test(relative)) continue;
+      found.push([folder.replace('../../', '') + '/' + relative, await readFile(new URL(relative, base), 'utf8')]);
+    }
+  }
+  return found;
+}
+
 test('the retired R1C ring mark is gone from the shipped sources', async () => {
   const marks = (await readdir(new URL('../../branding/', import.meta.url))).filter(name => name.endsWith('.svg'));
   assert.ok(!marks.some(name => name.startsWith('r1c-')), marks.join(','));
   for (const file of ['../../README.md', '../package.json', '../../package.json']) {
     assert.doesNotMatch(await readFile(new URL(file, import.meta.url), 'utf8'), /r1c/i, file);
+  }
+  const sources = await shippedSources();
+  assert.ok(sources.length >= 30, 'the scan reads the shipped assets, found ' + sources.length);
+  for (const [name, content] of sources) {
+    assert.doesNotMatch(content, /stroke-dasharray/i, name + ' keeps no portal ring');
+    assert.doesNotMatch(content, /<circle|<ellipse/i, name + ' draws no ring geometry');
   }
 })

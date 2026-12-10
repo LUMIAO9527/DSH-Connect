@@ -2,10 +2,12 @@
 
 交给接手的 AI。改动分两侧：电脑插件（`DSH-Connect/desktop-plugin/`，管配对、Web 端排版、启动页、品牌注入）和鸿蒙 App（`DSH-Connect-HM/phone/`，管原生界面）。
 
+复核（2026-12-10，插件 1.3.4）：第 3 项已随 1.3.4 在 Web 侧修好；第 1、2 项仍未做，其余条目未在本次复核中重跑。
+
 ## 硬性约束
 
 - 鸿蒙 App 当前版本 **0.1.0（10114）作正式主线，不升版本号**。改完只在自己的构建副本里出包，`phone/AppScope/app.json5` 保持 10114。
-- `DSH-Connect` 工作树里有 **7 个已修改 + 2 个未跟踪文件**（含 `lib/mobile-access/session-push.mjs`），动手前先 `git status` 看清楚，别覆盖别人的进行中改动。
+- 动手前先 `git status` 看清楚，别覆盖别人的进行中改动；`main` 上 1.3.4 的工作树是干净的，改完再归零。
 - App 侧源码以 `DSH-Connect-HM/phone/` 为准，`_wip/AUTO_20261208PhoneUnifiedRoutes/src` 是历史副本，不要再改。
 - 插件改完要重启 DSH 才生效；App 改完用 `_wip` 里的构建副本出 HAP，覆盖安装需保持同一签名。
 
@@ -26,11 +28,11 @@
 - 改法：新增点阵鲸鱼 +「DSH Connect」字标的 lockup，在 `mobile-client.js` 里用 `MutationObserver` 等侧栏出现后替换头部 `innerHTML`，打标记防重复；字形风格对齐现有 HARNESS 徽章（DSH 粗、Connect 常规、字距略松）。
 - 验证：手机浏览器开工作台，确认侧栏顶部是新的 lockup，深浅主题都正常。
 
-### 3. 右栏 Web 输入框下空白过大
+### 3. 右栏 Web 输入框下空白过大 —— 1.3.4 已修
 
-- 位置：`DSH-Connect-HM/phone/.../DesktopWeb.ets` 注入 `--dsh-bottom-inset = Layout.bottomInset()`，`handset-layout.js` 第 8 行 `padding-block` 直接消费它。
-- 改法：右栏请求带 `?dsh-surface=sidebar`，在 `handset-layout.js` 里按这个参数把底部 inset 降到 8–12px（或 0），全屏浏览器仍用完整值。
-- 验证：右栏输入框贴到容器底部但不压手势条；全屏浏览器路径不受影响。
+- 原因：`DSH-Connect-HM/phone/.../DesktopWeb.ets` 注入 `--dsh-bottom-inset = Layout.bottomInset()`，`handset-layout.js` 第 8 行 `padding-block` 直接消费它。
+- 1.3.4 的做法（与下面原提案不同，不要再按原提案改）：`mobile-client.js` 在 `data-dsh-connect-surface=harmony` 的原生外壳里不再写 `--dsc-inset-bottom`，`mobile.css` 在该表面下把该值归零、给右栏加 `overflow:hidden` 并隐藏停靠面板的覆盖式滚动条，右栏不再产生横向溢出。已有 3 项用例守着这个行为。
+- 剩余：真机/模拟器上的右栏视觉未复验，需要装 1.3.4 并重启 DSH 后看一眼。
 
 ## 二、鸿蒙 App 侧（`DSH-Connect-HM/phone/`）
 
@@ -90,6 +92,6 @@
 
 ## 验收顺序
 
-1. 插件三项改完，重启 DSH，手机浏览器过一遍加载页→侧栏→右栏输入。
+1. 插件第 1、2 项改完，重启 DSH，手机浏览器过一遍加载页→侧栏→右栏输入；第 3 项只剩真机看一眼。
 2. App 侧先做 6、9、11（三处小改动，风险低），再做 7、8、10，最后 4、5（涉及布局层级）。
 3. 每轮改动后用 `_wip` 里的回归脚本跑一遍协议用例，再出 HAP 覆盖安装。
