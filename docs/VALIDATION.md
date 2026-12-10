@@ -1,5 +1,18 @@
 # 验证记录
 
+## 1.3.4（2026-12-10）
+
+- 图标：`python branding/Trace-WhaleDots.py` 从 `branding/hm/whale-launcher.png`（与 `DSH-Connect-HM/phone/AppScope/resources/base/media/whale_launcher.png` 逐字节相同）描出 992 个点阵圆点与灰阶，写入 `branding/whale-dots.json`；`branding/Build-Brand.ps1` 由此生成 `branding/whale-icon.svg`、圆角展示版、`desktop-plugin/icon.svg`、`desktop-plugin/brand.svg`、四个 PNG 与 `lib/icons.mjs`、`lib/brand.mjs`，`-Check` 复验一致。
+- 描图复验：按同一 1024 网格重绘后与原图并排比较（`_wip/render/traced-compare.png`），轮廓、尾叶、胸鳍、腹部浅带与头顶水柱位置一致；不透明像素 104848 对原图 107406（半径取 0.49 倍点距所致）。
+- 渲染检查：128/64/32/24px 的 `icon.svg`（矢量点阵）、180/192/512px PNG、16/20/24/32/64px 的单色字形，在浅色与深色背景各出一张对照图（`_wip/render/icons.png`）；旧 R1C 图标与鸿蒙启动器原图同图对照。180/192 走粗点阵重采样，512 走完整点阵。
+- 新增 5 项图标用例：清单图标是鸿蒙点阵而非旧圆环、字形为单色 currentColor、四个 PNG 解码后尺寸与 maskable 安全区留白、描图数据仍记录来源、仓库内不再有 R1C 资源与引用；其中 PNG 断言由测试内的最小 PNG 解码器逐像素完成。
+- 同网发现：多网卡时按「无线优先、子网更窄、家用网段优先」排序取一个地址；之前有线+无线同时在线时 `localNetworkAddress()` 返回空，`refreshNetwork` 会把正在服务的同网监听拆掉。新增 1 项用例覆盖三种多网卡组合，原用例按新行为更新。
+- 右栏底条：`mobile-client.js` 在鸿蒙原生外壳里不再写入 `--dsc-inset-bottom`（该值此前内联盖掉了 `DSH-Connect-HM` 的 `handset-layout.js` 里 `--dsc-inset-bottom: 0px`，使网页在原生已避让手势区的容器里再留一条空白），`mobile.css` 在 `data-dsh-connect-surface=harmony` 下把该值归零、给右栏加 `overflow:hidden` 并隐藏停靠面板的覆盖式滚动条。新增 3 项用例：原生外壳不写该变量、浏览器键盘打开时写 0、右栏规则不含底部边框/滚动条槽。
+- 设置页在链接框下新增线路说明行（「手机连接同一个 Wi-Fi，打开 <地址>」/「跨网络可用，经由中继 <地址>」/「经由固定 HTTPS 地址 <地址>」），切换连接方式同步更新；新增 1 项用例断言文案与地址。
+- 完整回归 **145 项通过、0 失败、0 跳过**；`npm run check` 通过。
+- 测试脚本清掉外部 `HTTP(S)_PROXY`、`NODE_USE_ENV_PROXY`：本机回环夹具（`*.fixture.test`）不该由开发机代理接管，本机代理开启时中继 TLS 三项用例必挂，清掉后 136 项全绿。
+- 未验：真机/模拟器上的右栏视觉（需装 1.3.4 并重启 DSH），以及手机端在同网与中继之间的实际切换。
+
 ## 1.3.1（2026-11-10）
 
 - 新增 3 项直接执行实际 Service Worker 脚本的行为检查，覆盖保留其他插件缓存、拒绝不同 bundle/rev 的离线替代、精确版本缓存命中和 API/跨站请求不受干预。
