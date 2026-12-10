@@ -56,6 +56,8 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-panel-head{display:grid;gap:4px}
 .dfw-settings .dfw-panel-title{font-size:14px;font-weight:600}
 .dfw-settings .dfw-panel-desc{font-size:12px;line-height:1.55;color:var(--dfw-muted)}
+.dfw-settings .dfw-panel-route{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:12px;line-height:1.55;color:var(--dfw-muted)}
+.dfw-settings .dfw-panel-route code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dfw-ink);overflow-wrap:anywhere}
 .dfw-settings .dfw-panel-body{display:grid;gap:10px}
 .dfw-settings .dfw-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
 .dfw-settings .dfw-pair-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,28cqw,196px);gap:18px;align-items:center}
@@ -427,6 +429,13 @@ window.__ModuleLoader__.load({
                     h('div', { className: 'dfw-panel-desc' }, linkMode === 'permanent'
                       ? '首次连接请生成二维码，用手机扫码配对。已配对设备可通过永久链接访问。'
                       : '临时分享用。生成后 10 分钟内有效，只能用一次。'),
+                    // The phone has to reach this exact address, so the route's
+                    // promise and its address stay in one line next to the link.
+                    selected?.origin && h('div', { className: 'dfw-panel-route' },
+                      h('span', null, selected.mode === 'lan' ? '手机连接同一个 Wi-Fi，打开'
+                        : selected.mode === 'relay' ? '跨网络可用，经由中继'
+                        : '经由固定 HTTPS 地址'),
+                      h('code', null, selected.origin)),
                     h('div', { className: 'dfw-panel-body' },
                       linkMode === 'temporary' && pairingView === 'link' && pairing && h('div', { className: 'dfw-pairing-state', 'data-expired': remaining === 0 }, remaining
                         ? `剩余 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} · 仅能用一次`

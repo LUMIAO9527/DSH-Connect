@@ -185,6 +185,19 @@ test('an unconfigured installation keeps its setup and update controls', async (
   assert.equal(nodes.find(node => node.type === 'a').props.href, 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest');
 });
 
+test('the pairing panel names the route and the address the phone must open', async () => {
+  const view = await mount({ localNetwork: true, remoteAvailable: true,
+    lanOrigin: 'https://192.168.1.141:3446', fixedOrigin: 'https://dsh.example.com' });
+  let nodes = view.render();
+  const route = () => nodes.find(node => node.props.className === 'dfw-panel-route');
+  assert.ok(text(route()).includes('手机连接同一个 Wi-Fi'), 'same-network pairing explains who can reach it');
+  assert.equal(text(route().children.find(node => node.type === 'code')), 'https://192.168.1.141:3446');
+  button(nodes, '固定 HTTPS 地址').props.onClick();
+  nodes = view.render();
+  assert.ok(text(route()).includes('经由固定 HTTPS 地址'));
+  assert.equal(text(route().children.find(node => node.type === 'code')), 'https://dsh.example.com');
+});
+
 test('same-network pairing presents the temporary link and a permanent QR', async () => {
   const view = await mount({ localNetwork: true, remoteAvailable: true });
   let nodes = view.render();
