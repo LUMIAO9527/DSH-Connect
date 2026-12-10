@@ -8,15 +8,32 @@ import { addressAllowed, parseCidr } from './core/network.mjs';
 import { restrictPrivateFile } from './core/private-file.mjs';
 
 const privateCidrs = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'].map(parseCidr);
-const virtualAdapter = /tailscale|vpn|loopback|virtual|vethernet|vmware|hyper-v|wsl|wireguard|zerotier|docker|\btun\d*\b|\btap\d*\b/i;
+const virtualAdapter = /tailscale|vpn|loopback|virtual|vethernet|vmware|hyper-v|wsl|wireguard|zerotier|docker|hotspot|\btun\d*\b|\btap\d*\b/i;
+// Phones join the Wi-Fi the computer is on, so a wireless adapter wins over a
+// cable when both carry a private address.
+const wirelessAdapter = /wi-?fi|wlan|wireless|wlp|airport/i;
 
 export function isPrivateSubnet(host, subnet) {
   return isIPv4(host) && subnet.bits === 32 && addressAllowed(host, [subnet])
     && privateCidrs.some(range => subnet.prefix >= range.prefix && addressAllowed(host, [range]));
 }
 
+// Rank the private candidates by how likely a phone shares that subnet: the
+// wireless adapter first, then the narrowest subnet (a home or office router
+// rather than a wide corporate one), then the private range most home routers
+// hand out. Returning one address keeps same-network pairing working on a
+// computer with two active adapters, where giving up would remove it entirely.
+const homeliness = range => range === '192.168.0.0/16' ? 0 : range === '10.0.0.0/8' ? 1 : 2;
+
+function compare(left, right) {
+  return (wirelessAdapter.test(left.adapter) ? 0 : 1) - (wirelessAdapter.test(right.adapter) ? 0 : 1)
+    || right.prefix - left.prefix
+    || homeliness(left.range) - homeliness(right.range)
+    || left.host.localeCompare(right.host, 'en');
+}
+
 export function localNetworkAddress(interfaces = networkInterfaces()) {
-  const candidates = new Map();
+  const candidates = [];
   for (const [adapter, addresses] of Object.entries(interfaces)) {
     if (virtualAdapter.test(adapter)) continue;
     for (const entry of addresses ?? []) {
@@ -29,10 +46,13 @@ export function localNetworkAddress(interfaces = networkInterfaces()) {
         const bits = Math.max(0, Math.min(8, prefix - index * 8));
         return octet & (256 - 2 ** (8 - bits));
       });
-      candidates.set(entry.address, { host: entry.address, cidr: network.join('.') + '/' + prefix });
+      candidates.push({ adapter, prefix, range: range.source,
+        host: entry.address, cidr: network.join('.') + '/' + prefix });
     }
   }
-  return candidates.size === 1 ? candidates.values().next().value : undefined;
+  if (!candidates.length) return undefined;
+  candidates.sort(compare);
+  return { host: candidates[0].host, cidr: candidates[0].cidr };
 }
 
 export async function createLanCertificate(host) {

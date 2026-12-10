@@ -65,7 +65,23 @@ test('automatic local binding selects one private subnet and excludes public and
   assert.deepEqual(localNetworkAddress({ WLAN: [wireless], 'vEthernet (WSL)': [virtual], Ethernet: [publicAddress] }),
     { host: wireless.address, cidr: '192.168.1.128/25' });
   assert.equal(localNetworkAddress({ Ethernet: [publicAddress], 'vEthernet (WSL)': [virtual] }), undefined);
-  assert.equal(localNetworkAddress({ WLAN: [wireless], Ethernet: [virtual] }), undefined);
+  assert.deepEqual(localNetworkAddress({ WLAN: [wireless], Ethernet: [virtual] }),
+    { host: wireless.address, cidr: '192.168.1.128/25' });
+});
+
+test('a second private adapter keeps same-network pairing on the first one', () => {
+  const wireless = { address: '192.168.1.141', cidr: '192.168.1.141/24' };
+  const cable = { address: '10.8.4.20', cidr: '10.8.4.20/24' };
+  const hotspot = { address: '192.168.137.1', cidr: '192.168.137.1/24' };
+  // The Wi-Fi the phone is likely on wins over a cable and a phone-hotspot bridge.
+  assert.deepEqual(localNetworkAddress({ WLAN: [wireless], Ethernet: [cable], 'Local Area Connection* 10': [hotspot] }),
+    { host: wireless.address, cidr: '192.168.1.0/24' });
+  // Two wired subnets: the tighter, more homelike one wins instead of dropping LAN.
+  assert.deepEqual(localNetworkAddress({ Ethernet: [cable], 'Ethernet 2': [{ address: '172.20.10.2', cidr: '172.20.10.2/28' }] }),
+    { host: '172.20.10.2', cidr: '172.20.10.0/28' });
+  // A leftover virtual adapter that passes the name filter cannot outrank Wi-Fi.
+  assert.deepEqual(localNetworkAddress({ WLAN: [wireless], 'Ethernet 3': [cable] }),
+    { host: wireless.address, cidr: '192.168.1.0/24' });
 });
 
 test('a LAN QR binds its one-use token to the private TLS listener and the same revocation list', { timeout: 10000 }, async t => {
