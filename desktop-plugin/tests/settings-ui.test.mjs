@@ -157,7 +157,7 @@ test('connection and device sections replace expanding notices with button feedb
   copy.props.onClick();
   await flush();
   nodes = view.render();
-  assert.deepEqual(view.copied, [relay + '/']);
+  assert.deepEqual(view.copied, [relay + '/mobile-access/pair#token=fixture']);
   assert.equal(copyButton(nodes).props['data-copied'], true);
   assert.notEqual(iconPath(copyButton(nodes)), initialIcon);
   const reset = [...view.timeouts].find(timer => timer.ms === 1600);
@@ -238,10 +238,10 @@ test('every route stays visible and switching changes the address and status lin
   tab('局域网').props.onClick();
   nodes = await view.settle();
   const address = () => nodes.find(node => node.props.className === 'dfw-link');
-  assert.equal(address().props.value, 'https://192.168.1.141:3446/');
+  assert.equal(address().props.value, 'https://192.168.1.141:3446/mobile-access/pair#token=fixture');
   assert.equal(address().props.readOnly, true);
   const hint = () => text(nodes.find(node => hasClass(node, 'dfw-hint-line')));
-  assert.equal(hint(), '同一 Wi-Fi 直连 · 延迟最低 · 首次连接请扫码，已配对设备可直接访问');
+  assert.equal(hint(), '同一 Wi-Fi 直连 · 首次扫码或打开链接配对，下次直接访问');
   assert.equal(view.requests.filter(entry => entry.url.endsWith('/pairing/open')).at(-1).body.mode, 'lan');
 });
 
@@ -281,9 +281,9 @@ test('a detected Tailscale entry is shown with its source and can be overwritten
   nodes = await view.settle();
   const address = () => nodes.find(node => node.props.className === 'dfw-link');
   const hint = () => text(nodes.find(node => hasClass(node, 'dfw-hint-line')));
-  assert.equal(address().props.value, tailscale + '/');
+  assert.equal(address().props.value, tailscale + '/mobile-access/pair#token=fixture');
   assert.equal(address().props.readOnly, true, 'the display state is read only');
-  assert.equal(hint(), '已识别 Tailscale 入口');
+  assert.equal(hint(), 'Tailscale 入口 · 首次扫码或打开链接配对，下次直接访问');
   assert.equal(button(nodes, '编辑') !== undefined, true, 'a compact edit control sits beside the address');
   assert.equal(nodes.some(node => hasClass(node, 'dfw-qr-slot')), true, 'a ready entry brings its QR code');
 
@@ -378,8 +378,8 @@ test('the permanent QR is generated on open and refreshed in place', async () =>
     ['dfw-conn-bar', 'dfw-addr-row', 'dfw-hint-line', 'dfw-panel-actions']);
   assert.ok(hasClass(body().children[1], 'dfw-qr-slot'));
   const css = text(nodes.find(node => node.type === 'style'));
-  assert.match(css, /grid-template-columns:minmax\(0,1fr\) 144px;gap:16px;align-items:stretch/);
-  assert.match(css, /@container dsh-connect-settings \(max-width: 580px\)/);
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) var\(--dfw-qr-size\);gap:12px;align-items:stretch/);
+  assert.match(css, /@container dsh-connect-settings \(max-width: 440px\)/);
   const slot = () => nodes.find(node => hasClass(node, 'dfw-qr-slot'));
   assert.ok(slot());
   assert.equal(slot().props['aria-label'], '配对二维码');
@@ -388,8 +388,8 @@ test('the permanent QR is generated on open and refreshed in place', async () =>
   assert.equal(opened.length, 1, 'opening the page is enough to get a QR code');
   assert.equal(opened[0].body.mode, 'relay');
   const address = nodes.find(node => node.props.className === 'dfw-link');
-  assert.equal(address.props.value, relay + '/');
-  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '跨网络可用 · 经由公网中继 · 首次连接请扫码，已配对设备可直接访问');
+  assert.equal(address.props.value, relay + '/mobile-access/pair#token=fixture');
+  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '跨网络可用 · 首次扫码或打开链接配对，下次直接访问');
   assert.equal(button(nodes, '刷新二维码').props.style.minWidth, '108px');
   assert.equal(copyButton(nodes).props.disabled, false);
   button(nodes, '刷新二维码').props.onClick();
@@ -410,7 +410,7 @@ test('switching to temporary automatically opens one pairing and shows its addre
   assert.deepEqual(opened().at(-1).body, { ttlMs: 600000, mode: 'lan' });
   assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-conn')), 'is-single'), false);
   assert.ok(String(nodes.find(node => node.props.className === 'dfw-link').props.value).includes('/pair#token='));
-  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '一次性链接 · 剩余 10:00');
+  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '10 分钟一次性链接 · 剩余 10:00');
   assert.ok(nodes.some(node => hasClass(node, 'dfw-qr-slot')), 'the QR appears once the temporary link exists');
   assert.equal(copyButton(nodes).props.disabled, false);
   nodes = await view.settle();

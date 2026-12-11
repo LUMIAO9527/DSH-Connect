@@ -198,12 +198,22 @@ for (const behindProxy of [false, true]) test((behindProxy ? 'proxied' : 'TLS') 
   env.gateway.relayReady = () => agent.online;
   const opened = await openPairing(env.gateway, behindProxy ? 'relay' : 'remote');
   assert.equal(opened.status, 201);
-  assert.equal(new URL(opened.pairUrl).origin, settings.origin);
+  const link = new URL(opened.pairUrl);
+  assert.equal(link.origin, settings.origin);
+  assert.equal((await fetch(link.pathname)).status, 200);
+  const token = new URLSearchParams(link.hash.slice(1)).get('token');
   const browserPost = (path, data, headers = {}) => fetch(path, { method: 'POST', data,
     headers: { origin: settings.origin, 'content-type': 'application/json', ...headers } });
-  const paired = await browserPost('/mobile-access/auth/pair', { token: opened.token });
+  const paired = await browserPost('/mobile-access/auth/pair', { token });
   assert.equal(paired.status, 201);
+  assert.equal((await browserPost('/mobile-access/auth/pair', { token })).status, 401);
   const cookie = cookies(paired);
+  const deviceCookie = cookie.split('; ').filter(value => /(?:^|-)dsh_ma_device(?:_id)?=/.test(value)).join('; ');
+  assert.ok(paired.json().deviceExpiresAt > paired.json().sessionExpiresAt);
+  const resumed = await browserPost('/mobile-access/auth/renew', {}, { cookie: deviceCookie });
+  assert.equal(resumed.status, 200);
+  assert.equal(resumed.json().deviceId, paired.json().deviceId);
+  assert.equal((await fetch('/', { headers: { cookie: cookies(resumed), accept: 'text/html' } })).status, 200);
   assert.equal((await browserPost('/write', { file: 'x'.repeat(160000) }, { cookie, 'x-dsh-mobile-csrf': paired.json().csrfToken })).status, 200);
   const client = new WebSocket(settings.origin.replace('https:', 'wss:') + '/api/remote.mux', {
     ca: cert, lookup: localDns, headers: { cookie, origin: settings.origin },

@@ -46,10 +46,10 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-button:disabled{opacity:.45;cursor:not-allowed}
 .dfw-settings .dfw-button:focus-visible,.dfw-settings input:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:3px}
 .dfw-settings .dfw-icon{display:block;flex-shrink:0;width:17px;height:17px}
-.dfw-settings .dfw-conn{display:grid;grid-template-columns:minmax(0,1fr) 144px;gap:16px;align-items:stretch;padding:14px 16px 16px}
+.dfw-settings .dfw-conn{--dfw-qr-size:128px;display:grid;grid-template-columns:minmax(0,1fr) var(--dfw-qr-size);gap:12px;align-items:stretch;padding:14px 16px 16px}
 .dfw-settings .dfw-conn.is-single{grid-template-columns:minmax(0,1fr)}
-.dfw-settings .dfw-conn-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px}
-.dfw-settings .dfw-pair-main{display:grid;align-content:space-between;gap:6px;min-width:0}
+.dfw-settings .dfw-conn-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.dfw-settings .dfw-pair-main{display:grid;align-content:space-between;gap:4px;min-width:0}
 .dfw-settings .dfw-addr-row{display:flex;align-items:center;gap:8px;min-width:0}
 .dfw-settings .dfw-link-field{position:relative;flex:1 1 auto;min-width:0}
 .dfw-settings .dfw-link-field .dfw-link[readonly]{padding-right:42px}
@@ -62,7 +62,7 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-hint-line{min-width:0;font-size:12px;line-height:1.5;color:var(--dfw-muted);font-variant-numeric:tabular-nums}
 .dfw-settings .dfw-hint-line[data-tone=warn]{color:var(--dfw-danger)}
 .dfw-settings .dfw-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
-.dfw-settings .dfw-qr-slot{position:relative;width:144px;height:144px;padding:8px;box-sizing:border-box;overflow:hidden;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6;justify-self:end}
+.dfw-settings .dfw-qr-slot{position:relative;width:var(--dfw-qr-size);height:var(--dfw-qr-size);padding:8px;box-sizing:border-box;overflow:hidden;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6;justify-self:end}
 .dfw-settings .dfw-qr-code{width:100%;height:100%;line-height:0}
 .dfw-settings .dfw-qr-slot svg{display:block;width:100%;height:100%}
 .dfw-settings .dfw-qr-slot.is-expired svg{opacity:.22;filter:blur(1.5px)}
@@ -77,8 +77,8 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-adv-card[open] .dfw-adv-chevron{rotate:90deg}
 .dfw-settings .dfw-adv-body{display:grid;gap:10px;padding:12px 16px 14px;border-top:1px solid var(--dfw-line)}
 .dfw-settings .dfw-adv-note{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
-.dfw-settings .dfw-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content;max-width:100%}
-.dfw-settings .dfw-seg-item{padding:5px 13px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.dfw-settings .dfw-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content;max-width:100%}
+.dfw-settings .dfw-seg-item{padding:4px 8px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
 .dfw-settings .dfw-device-list{list-style:none;padding:0;margin:0}
 .dfw-settings .dfw-device{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 16px}
@@ -112,9 +112,20 @@ window.__ModuleLoader__.load({
   .dfw-settings .dfw-device-edit{width:100%;flex-wrap:wrap}
   .dfw-settings .dfw-foot{flex-direction:column}
 }
-@container dsh-connect-settings (max-width: 580px){
+@container dsh-connect-settings (440px < width < 500px){
+  .dfw-settings .dfw-pair-main{gap:1px}
+  .dfw-settings .dfw-seg-item{padding:3px 5px}
+  .dfw-settings .dfw-addr-row .dfw-link,.dfw-settings .dfw-addr-row .dfw-button{height:30px}
+  .dfw-settings .dfw-addr-row .dfw-button-copy{height:24px}
+  .dfw-settings .dfw-panel-actions .dfw-button{min-height:28px;padding-block:3px}
+}
+@container dsh-connect-settings (max-width: 440px){
   .dfw-settings .dfw-conn{grid-template-columns:minmax(0,1fr)}
-  .dfw-settings .dfw-qr-slot{justify-self:center}
+  .dfw-settings .dfw-pair-main{display:contents}
+  .dfw-settings .dfw-conn-bar{flex-direction:column;align-items:flex-start;gap:12px}
+  .dfw-settings .dfw-qr-slot{justify-self:center;order:1}
+  .dfw-settings .dfw-hint-line{order:2}
+  .dfw-settings .dfw-panel-actions{order:3}
 }
 .dfw-settings .dfw-section-copy{display:grid;gap:2px;min-width:0}
 .dfw-settings .dfw-section-desc{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
@@ -367,11 +378,11 @@ window.__ModuleLoader__.load({
           // ones made the page look broken instead of telling what is missing.
           const routes = {
             relay: { key: 'relay', label: '公网中继', origin: relayReady ? relayOrigin : '', ready: relayReady,
-              state: '跨网络可用 · 经由公网中继', pending: '正在连接公网中继…', retry: '重试' },
+              state: '跨网络可用', pending: '正在连接公网中继…', retry: '重试' },
             lan: { key: 'lan', label: '局域网', origin: lanReady ? lanOrigin : '', ready: lanReady,
-              state: '同一 Wi-Fi 直连 · 延迟最低', pending: '未检测到可用局域网地址', retry: '重新检测' },
+              state: '同一 Wi-Fi 直连', pending: '未检测到可用局域网地址', retry: '重新检测' },
             custom: { key: 'custom', label: '自定义入口', origin: customOrigin, ready: customReady,
-              state: customSource === 'tailscale' ? '已识别 Tailscale 入口' : '自定义 HTTPS 入口',
+              state: customSource === 'tailscale' ? 'Tailscale 入口' : '自定义入口',
               pending: '未配置固定 HTTPS 入口', retry: '重试' },
           };
           const selected = routes[mode] || routes.relay;
@@ -384,19 +395,19 @@ window.__ModuleLoader__.load({
           const selection = JSON.stringify([selected.key, selected.origin, linkMode]);
           const qrVisible = selected.ready && !editingEntry && pairing?.selection === selection;
           const pairingFailed = qrFailed === selection;
-          const temporaryLink = qrVisible && remaining > 0 ? pairing.pairUrl : '';
-          const shownLink = linkMode === 'permanent' ? permanentLink : temporaryLink;
+          const pairingLink = qrVisible && remaining > 0 ? pairing.pairUrl : '';
+          const shownLink = pairingLink || (linkMode === 'permanent' ? permanentLink : '');
           const qrExpired = qrVisible && remaining === 0;
           const clock = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
-          const guidance = '首次连接请扫码，已配对设备可直接访问';
+          const guidance = pairingLink ? '首次扫码或打开链接配对，下次直接访问'
+            : pairingFailed || qrExpired ? '首次连接请刷新二维码或链接' : '正在生成配对链接…';
           const savedNote = flashText('custom-save', '');
           const hint = linkMode === 'temporary'
             ? (!selected.ready ? selected.pending
               : pairingFailed ? '生成失败，请重试'
-              : qrVisible ? (remaining > 0 ? `一次性链接 · 剩余 ${clock}` : '已过期，请重新生成') : '正在生成一次性链接…')
-            : mode === 'custom'
-              ? (savedNote || (editingEntry ? '输入本机 Tailscale 或任意 HTTPS 入口'
-                : selected.ready ? selected.state : selected.state + ' · 暂不可用'))
+              : qrVisible ? (remaining > 0 ? `10 分钟一次性链接 · 剩余 ${clock}` : '已过期，请重新生成') : '正在生成一次性链接…')
+            : mode === 'custom' && savedNote ? savedNote
+              : editingEntry ? '输入本机 Tailscale 或任意 HTTPS 入口'
               : selected.ready ? selected.state + ' · ' + guidance : selected.pending;
           const hintTone = mode === 'custom' && flashError('custom-save') ? 'warn'
             : linkMode === 'temporary' && (pairingFailed || qrVisible && remaining <= 30) ? 'warn' : undefined;

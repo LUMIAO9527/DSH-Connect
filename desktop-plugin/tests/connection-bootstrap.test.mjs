@@ -336,14 +336,30 @@ test('opening a complete pairing link prefills the code and keeps the device nam
   const location = new URL('https://harmony.test/mobile-access/pair#instance=' + 'a'.repeat(64) + '&token=' + 'B'.repeat(43));
   location.replace = value => destinations.push(value);
   vm.runInNewContext(renderPairScript('zh'), { window: { addEventListener() {} }, document: { getElementById: id => nodes[id] }, location, history: { replaceState() {} },
-    URLSearchParams, AbortController, fetch: async (input, init) => { calls.push({ input, init }); return new Response('{}', { status: 200 }); },
+    URLSearchParams, AbortController, fetch: async (input, init) => { calls.push({ input, init }); return new Response('{}', { status: 401 }); },
     setTimeout(fn, ms) { timers.set(++timerId, { fn, ms }); return timerId; }, clearTimeout(id) { timers.delete(id); } });
   await flush();
-  assert.equal(calls.length, 0, 'opening the link must not pair automatically');
+  assert.deepEqual(calls.map(call => call.input), ['/mobile-access/auth/renew'], 'opening the link only checks saved authorization');
   assert.equal(token.value, 'B'.repeat(43));
   assert.equal(nodes['pair-status'].value, '配对码已填入，确认设备名称后点「配对」。');
   assert.equal(label.focused, true); assert.equal(label.selected, true);
   assert.deepEqual(destinations, []);
+});
+
+test('reopening a pairing link with a saved device authorization goes directly to DSH', async () => {
+  const calls = [], destinations = [];
+  const token = { value: '', addEventListener() {} };
+  const nodes = { 'pair-form': { querySelector: () => ({ disabled: false }), addEventListener() {} },
+    'pair-token': token, 'device-label': { value: '' }, 'pair-status': { value: '' } };
+  const location = new URL('https://harmony.test/mobile-access/pair#token=' + 'B'.repeat(43));
+  location.replace = value => destinations.push(value);
+  vm.runInNewContext(renderPairScript('zh'), { window: { addEventListener() {} }, document: { getElementById: id => nodes[id] },
+    location, history: { replaceState() {} }, URLSearchParams, AbortController, setTimeout, clearTimeout,
+    fetch: async input => { calls.push(input); return new Response('{}', { status: 200 }); } });
+  await flush();
+  assert.deepEqual(calls, ['/mobile-access/auth/renew']);
+  assert.deepEqual(destinations, ['/']);
+  assert.equal(token.value, '');
 });
 
 test('a pasted pairing link is reduced to its one-use code', async () => {

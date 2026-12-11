@@ -284,10 +284,27 @@ export function renderPairScript(locale) {
     }
   }
   form.addEventListener('submit', pair)
-  function receivePairLink() {
+  async function receivePairLink() {
     const supplied = new URLSearchParams(location.hash.slice(1)).get('token')
     if (!supplied || submitting) return
     history.replaceState(null, '', location.pathname)
+    submitting = true
+    submit.disabled = true
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 8000)
+    try {
+      const resumed = await fetch('/mobile-access/auth/renew', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' }, body: '{}', signal: controller.signal
+      })
+      if (resumed.ok) { location.replace('/'); return }
+    } catch {
+      // Leave the supplied code available if the renewal request failed.
+    } finally {
+      clearTimeout(timer)
+      submitting = false
+      submit.disabled = false
+    }
     token.value = supplied
     status.value = ${JSON.stringify(copy.pairReady)}
     label.focus?.()
