@@ -20,8 +20,10 @@ test('unconfigured installations expose connection setup and version controls', 
   assert.ok(address); address.props.onChange({ target: { value: 'https://computer.example.com' } }); index = 0;
   nodes = all(component());
   assert.equal(nodes.find(node => node.type === 'button' && node.children.includes('启用连接')).props.disabled, false);
-  assert.equal(nodes.find(node => node.type === 'button' && node.children.includes('检查更新')).props.disabled, false);
-  assert.equal(nodes.find(node => node.type === 'a' && node.children.includes('发布记录')).props.href, 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest');
+  const version = all(nodes.find(node => node.type === 'header')).find(node => node.type === 'button');
+  assert.equal(version.props.title, '检查更新');
+  assert.equal(version.props.disabled, false);
+  assert.deepEqual(version.children, ['↻ v1.0.2']);
 });
 
 test('remote workspace folder opens the current DSH file pane through its public service',()=>{

@@ -13,14 +13,17 @@ window.__ModuleLoader__.load({
 .dfw-settings h3{font-size:20px;line-height:1.4;font-weight:600}
 .dfw-settings h4{font-size:14px;font-weight:600}
 .dfw-settings p{color:var(--dfw-muted)}
-.dfw-settings .dfw-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 20px}
+.dfw-settings .dfw-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .dfw-settings .dfw-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .dfw-settings .dfw-brand-mark,.dfw-settings .dfw-brand-mark svg,.dfw-settings .dfw-brand-mark img{display:block;width:36px;height:36px;flex:none}
 .dfw-settings .dfw-brand-mark{overflow:hidden;border-radius:10px}
 .dfw-settings .dfw-brand-mark img{object-fit:contain}
 .dfw-settings .dfw-brand-copy{display:grid;gap:1px;min-width:0}
+.dfw-settings .dfw-brand-copy :is(h3,p){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dfw-settings .dfw-brand-sub{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
-.dfw-settings .dfw-version{flex:none;margin-left:auto;padding-top:6px;color:var(--dfw-muted);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.02em}
+.dfw-settings .dfw-version{flex:none;margin-left:auto;color:var(--dfw-muted);font:11px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap}
+.dfw-settings .dfw-button.dfw-version{display:block;max-width:42%;height:26px;min-height:0;padding:0 9px;border-radius:999px;overflow:hidden;text-overflow:ellipsis}
+.dfw-settings .dfw-version[data-error=true]{color:var(--dfw-danger)}
 .dfw-settings .dfw-state{display:inline-flex;padding:2px 7px;border-radius:8px;background:color-mix(in srgb,var(--dfw-ok) 11%,var(--dfw-surface));color:color-mix(in srgb,var(--dfw-ok) 72%,var(--dfw-ink));font-size:12px;line-height:17px}
 .dfw-settings .dfw-section,.dfw-settings .dfw-head+.dfw-card{margin-top:22px}
 .dfw-settings .dfw-section-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
@@ -48,8 +51,9 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-icon{display:block;flex-shrink:0;width:17px;height:17px}
 .dfw-settings .dfw-conn{display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:28px 28px 34px 20px;grid-template-areas:"mode qr" "link qr" "addr qr" "hint qr";column-gap:12px;row-gap:6px;padding:14px 16px 16px;align-items:start}
 .dfw-settings .dfw-seg.dfw-mode{grid-area:mode;display:grid;grid-template-columns:repeat(3,1fr);width:100%}
-.dfw-settings .dfw-link-row{grid-area:link;display:flex;align-items:center;gap:8px;min-width:0}
-.dfw-settings .dfw-link-refresh{margin-left:auto;width:64px;height:28px;min-height:0;padding:0;font-size:12px}
+.dfw-settings .dfw-link-row{grid-area:link;display:grid;grid-template-columns:minmax(0,1fr) 64px;column-gap:6px;align-items:center;min-width:0}
+.dfw-settings .dfw-link-row .dfw-seg{display:grid;grid-template-columns:repeat(2,1fr);width:100%}
+.dfw-settings .dfw-link-refresh{height:28px;min-height:0;padding:0;font-size:12px}
 .dfw-settings .dfw-slot-hidden{visibility:hidden}
 .dfw-settings .dfw-addr-row{grid-area:addr;position:relative;min-width:0}
 .dfw-settings .dfw-addr-row .dfw-link{display:block;padding:0 66px 0 10px}
@@ -103,10 +107,6 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-device-edit{width:100%;height:32px;padding:0 8px;border:1px solid var(--dfw-line);border-radius:8px;background:var(--dfw-field);color:var(--dfw-ink);font-family:inherit}
 .dfw-settings .dfw-device-edit:focus-visible{outline-offset:-2px}
 .dfw-settings .dfw-empty{padding:14px 16px;font-size:12px;color:var(--dfw-muted)}
-.dfw-settings .dfw-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 14px;margin-top:24px;padding-top:14px;border-top:1px solid var(--dfw-line)}
-.dfw-settings .dfw-foot-info{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
-.dfw-settings .dfw-foot-note{font-size:12px;line-height:1.5;color:var(--dfw-muted);overflow-wrap:anywhere}
-.dfw-settings .dfw-foot-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .dfw-settings .dfw-loading{padding:20px 2px;color:var(--dfw-muted)}
 .dfw-settings .dfw-setup{padding:14px 16px}
 .dfw-settings .dfw-setup-title{font-size:14px;font-weight:600}
@@ -122,16 +122,14 @@ window.__ModuleLoader__.load({
   .dfw-settings .dfw-seg{height:36px}
   .dfw-settings .dfw-seg-item{height:32px}
   .dfw-settings .dfw-qr-slot{justify-self:center;width:184px;height:184px;padding:12px;border-radius:14px}
-  .dfw-settings .dfw-link-row{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
-  .dfw-settings .dfw-link-row .dfw-seg{justify-self:start}
-  .dfw-settings .dfw-link-refresh{justify-self:end;width:88px;height:36px}
+  .dfw-settings .dfw-link-row{grid-template-columns:minmax(0,1fr) 88px;column-gap:8px}
+  .dfw-settings .dfw-link-refresh{height:36px}
   .dfw-settings .dfw-addr-row .dfw-link{height:40px}
   .dfw-settings .dfw-addr-actions .dfw-icon-button{height:34px}
   .dfw-settings .dfw-hint-line{text-align:center}
   .dfw-settings .dfw-row{flex-direction:column;align-items:stretch;gap:10px}
   .dfw-settings .dfw-row-main,.dfw-settings .dfw-row-control{flex:0 0 auto}
-  .dfw-settings .dfw-row-control,.dfw-settings .dfw-foot-actions{justify-content:flex-start}
-  .dfw-settings .dfw-foot{flex-direction:column}
+  .dfw-settings .dfw-row-control{justify-content:flex-start}
 }
 .dfw-settings .dfw-section-copy{display:grid;gap:2px;min-width:0}
 .dfw-settings .dfw-section-desc{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
@@ -196,7 +194,6 @@ window.__ModuleLoader__.load({
           const [busy, setBusy] = useState(''), [now, setNow] = useState(Date.now());
           const [address, setAddress] = useState(''), [update, setUpdate] = useState(null);
           const [flash, setFlash] = useState({}), [announcement, setAnnouncement] = useState('');
-          const [issue, setIssue] = useState('');
           const [editing, setEditing] = useState(null), [revoking, setRevoking] = useState('');
           // The three routes stay visible; switching only changes which one the
           // address bar, the status line and the QR code speak for.
@@ -287,11 +284,12 @@ window.__ModuleLoader__.load({
           }, [status?.gateway?.origin, status?.relayAvailable, status?.relayBase, status?.fixedOrigin, status?.lanOrigin,
             status?.remoteAvailable, status?.configured, status?.localNetwork, status?.customOrigin,
             status?.customSource, status?.customReady, status?.tailscaleOrigin]);
+          const updating = ['downloading', 'installing', 'restoring'].includes(update?.stage);
           useEffect(() => {
-            if (!['downloading', 'installing', 'restoring'].includes(update?.stage)) return;
+            if (!updating) return;
             const timer = setInterval(() => { void request('/updates/status', undefined, abort.current?.signal).then(value => { if (active.current) setUpdate(value); }).catch(() => {}); }, 1500);
             return () => clearInterval(timer);
-          }, [update?.stage]);
+          }, [updating]);
           useEffect(() => {
             if (!revoking) return;
             const timer = setTimeout(() => { if (active.current) setRevoking(current => current === revoking ? '' : current); }, 4000);
@@ -324,9 +322,9 @@ window.__ModuleLoader__.load({
           }, []);
           const run = async (key, action, onError) => {
             if (pending.current) return;
-            pending.current = true; setBusy(key); setIssue('');
+            pending.current = true; setBusy(key);
             try { await action(abort.current?.signal); }
-            catch (error) { if (active.current && !abort.current?.signal.aborted) { setIssue(error?.message || ''); onError?.(error); } }
+            catch (error) { if (active.current && !abort.current?.signal.aborted) onError?.(error); }
             finally { pending.current = false; if (active.current) setBusy(''); }
           };
           const copyEntry = value => void navigator.clipboard.writeText(value)
@@ -527,8 +525,6 @@ window.__ModuleLoader__.load({
                 h('span', { className: 'dfw-switch' + (enabled ? ' is-on' : ''), 'aria-hidden': true }),
                 h('span', { className: 'dfw-sr' }, enabled ? '已开启' : '已关闭')));
               }))));
-          const updateNotice = issue || (update?.available || ['downloading', 'installing', 'restoring'].includes(update?.stage)
-            ? update?.message || '' : '');
           const qrBlock = () => h('div', { className: 'dfw-qr-slot is-' + qrState,
             role: qrState === 'ready' ? 'img' : 'group', 'aria-label': qrLabel },
             h('div', { className: 'dfw-qr-code' + (qrHasCode ? '' : ' dfw-slot-hidden'),
@@ -594,24 +590,42 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dfw-card' },
               !devices.length ? h('p', { className: 'dfw-empty' }, '暂无已配对设备，扫码或打开链接后自动加入。')
               : h('ul', { className: 'dfw-device-list' }, devices.map(deviceRow))));
-          const footBlock = () => h('div', { className: 'dfw-foot' },
-            updateNotice && h('div', { className: 'dfw-foot-info' },
-              h('div', { className: 'dfw-foot-note', role: 'status', 'aria-live': 'polite' }, updateNotice)),
-            local() && h('div', { className: 'dfw-foot-actions' },
-              action('updates', busy === 'updates' ? '正在检查…' : '检查更新', () => void run('updates', async signal => {
-                const value = await request('/updates/check', {}, signal);
-                if (!active.current) return;
-                setUpdate(value);
-                setTemporary('updates', '已检查', { duration: 1600 });
-              }, () => setTemporary('updates', '检查失败，重试', { error: true, duration: 4000 })),
-              { symbol: 'refresh', width: 136, disabled: busy !== '' || ['downloading', 'installing', 'restoring'].includes(update?.stage) }),
-              update?.available && update.canUpdate && action('apply', '更新到 ' + update.latest, () => void run('apply', async signal => {
-                const value = await request('/updates/apply', { version: update.latest }, signal);
-                if (active.current) setUpdate(value);
-              }, () => setTemporary('apply', '更新失败，重试', { error: true, duration: 4000 })),
-              { primary: true, disabled: busy !== '' || update.stage !== 'available' }),
-              h('a', { className: 'dfw-button', href: 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest',
-                target: '_blank', rel: 'noopener noreferrer' }, '发布记录')));
+          const versionControl = () => {
+            const current = update?.current || status?.version;
+            if (!current) return null;
+            const version = 'v' + current;
+            if (!local()) return h('span', { className: 'dfw-version' }, version);
+            const stage = update?.stage;
+            const canApply = stage === 'available' && update.canUpdate;
+            const updateLabel = '更新到 v' + update?.latest;
+            const stageLabel = {
+              available: canApply ? updateLabel : '发现 v' + update?.latest,
+              downloading: '正在下载…', installing: '正在更新…', restoring: '正在恢复…',
+              complete: '更新完成', 'restart-required': '重启后生效', failed: '更新失败，重试'
+            }[stage];
+            const label = busy === 'updates' ? '检查中…' : busy === 'apply' ? '正在更新…'
+              : flashText('updates', stageLabel || '↻ ' + version);
+            const onClick = () => {
+              setFlash(previous => ({ ...previous, updates: undefined }));
+              if (canApply) {
+                void run('apply', async signal => {
+                  const value = await request('/updates/apply', { version: update.latest }, signal);
+                  if (active.current) setUpdate(value);
+                }, () => setTemporary('updates', '更新失败，重试', { error: true, duration: 4000 }));
+              } else {
+                void run('updates', async signal => {
+                  const value = await request('/updates/check', {}, signal);
+                  if (!active.current) return;
+                  setUpdate(value);
+                  if (!value.available) setTemporary('updates', '已是最新 v' + value.current);
+                }, () => setTemporary('updates', '检查失败，重试', { error: true, duration: 4000 }));
+              }
+            };
+            return h('button', { type: 'button', className: 'dfw-button dfw-version',
+              title: canApply ? updateLabel : stageLabel && update.message ? update.message : '检查更新',
+              'aria-live': 'polite', 'data-error': flashError('updates') || stage === 'failed',
+              disabled: busy !== '' || updating || stage === 'restart-required', onClick }, label);
+          };
           const liveBlock = () => h('div', { className: 'dfw-sr', role: 'status', 'aria-live': 'polite' }, announcement);
           return h('section', { className: 'dfw-settings', 'aria-label': 'DSH Connect' },
             h('style', null, STYLE),
@@ -622,7 +636,7 @@ window.__ModuleLoader__.load({
                 h('div', { className: 'dfw-brand-copy' },
                   h('h3', null, 'DSH Connect'),
                   h('p', { className: 'dfw-brand-sub' }, '在手机上连接这台电脑的 DSH'))),
-              status?.version && h('span', { className: 'dfw-version' }, 'v' + status.version)),
+              versionControl()),
             !local() ? h('div', { className: 'dfw-card' }, h('p', { className: 'dfw-empty' }, '请在运行 DSH 的电脑上打开此设置页，生成配对链接和管理设备。'))
             : !status ? h('div', { className: 'dfw-loading' },
               h('div', null, flashText('status', '正在读取连接状态…')),
@@ -633,7 +647,6 @@ window.__ModuleLoader__.load({
               h('p', { className: 'dfw-adv-note', style: { marginTop: 6 } }, status.error || status.message),
               h('details', { className: 'dfw-setup dfw-advanced' }, h('summary', null, '使用已有 HTTPS 地址'), addressForm())))
             : h('div', null, connectionBlock(), devicesBlock(), advanced()),
-            footBlock(),
             liveBlock());
         }
 

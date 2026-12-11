@@ -49,6 +49,11 @@ async function mount(overrides = {}, options = {}) {
     requests.push(entry);
     if (entry.url.endsWith('/status')) return response(active.status);
     if (entry.url.endsWith('/updates/status')) return response({ current: '1.0.14', message: '更新保留连接地址和已配对设备。' });
+    if (entry.url.endsWith('/updates/check')) {
+      if (options.failUpdateCheck) throw new Error('更新服务不可用');
+      return response(options.updateCheck ?? { current: '1.0.14', stage: 'current', available: false });
+    }
+    if (entry.url.endsWith('/updates/apply')) return response({ ...options.updateCheck, stage: 'downloading' });
     if (entry.url.endsWith('/devices')) return response({ devices: deviceList });
     if (entry.url.endsWith('/plugins')) return response({ plugins: [
       { id: 'dsh-pet', name: 'dsh-pet' },
@@ -467,10 +472,49 @@ test('an unconfigured installation keeps its setup and update controls', async (
   const updated = view.render();
   assert.equal(button(updated, '启用连接').props.disabled, false);
   assert.equal(button(updated, '检查更新').props.disabled, false);
-  assert.equal(updated.find(node => node.type === 'a').props.href, 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest');
+  assert.equal(text(button(updated, '检查更新')), '↻ v1.0.14');
 });
 
-test('the page orders three blocks and keeps the footer last', async () => {
+test('the header capsule checks for updates and clears the current-version feedback', async () => {
+  const view = await mount();
+  const capsule = () => all(view.render().find(node => node.type === 'header')).find(node => node.type === 'button');
+  capsule().props.onClick();
+  assert.equal(text(capsule()), '检查中…');
+  assert.equal(capsule().props.disabled, true);
+  await flush();
+  assert.equal(text(capsule()), '已是最新 v1.0.14');
+  const feedback = [...view.timeouts].find(timer => timer.ms === 2200);
+  assert.ok(feedback);
+  feedback.fn();
+  assert.equal(text(capsule()), '↻ v1.0.14');
+  assert.deepEqual(view.requests.find(entry => entry.url.endsWith('/updates/check')),
+    { url: '/api/foreverweb/updates/check', method: 'POST', body: {} });
+});
+
+test('the same capsule applies an available update and shows install progress', async () => {
+  const view = await mount({}, { updateCheck: { current: '1.0.14', latest: '1.0.15', stage: 'available', available: true, canUpdate: true } });
+  const capsule = () => view.render().find(node => hasClass(node, 'dfw-version'));
+  capsule().props.onClick();
+  await flush();
+  assert.equal(text(capsule()), '更新到 v1.0.15');
+  capsule().props.onClick();
+  await flush();
+  assert.equal(text(capsule()), '正在下载…');
+  assert.equal(capsule().props.disabled, true);
+  assert.deepEqual(view.requests.find(entry => entry.url.endsWith('/updates/apply'))?.body, { version: '1.0.15' });
+});
+
+test('a check failure leaves the capsule available for retry', async () => {
+  const view = await mount({}, { failUpdateCheck: true });
+  const capsule = () => view.render().find(node => hasClass(node, 'dfw-version'));
+  capsule().props.onClick();
+  await flush();
+  assert.equal(text(capsule()), '检查失败，重试');
+  assert.equal(capsule().props.disabled, false);
+  assert.equal(capsule().props['data-error'], true);
+});
+
+test('the page orders three blocks below the header', async () => {
   const view = await mount({ relayAvailable: true, relayBase: relay });
   const nodes = await view.settle();
   const wrapper = nodes.find(node => node.type === 'div' && node.children.some(child => child?.type === 'section'));
@@ -481,8 +525,9 @@ test('the page orders three blocks and keeps the footer last', async () => {
   const root = nodes[0];
   const tail = root.children.filter(node => node && typeof node === 'object').map(node => node.type === 'header' ? 'header'
     : node.type === 'style' ? 'style'
-      : className(node) === 'dfw-foot' ? 'footer' : className(node) === 'dfw-sr' ? 'live' : 'blocks');
-  assert.deepEqual(tail, ['style', 'header', 'blocks', 'footer', 'live']);
+      : className(node) === 'dfw-sr' ? 'live' : 'blocks');
+  assert.deepEqual(tail, ['style', 'header', 'blocks', 'live']);
+  assert.ok(!nodes.some(node => node.type === 'a' && text(node) === '发布记录'));
   const details = wrapper.children.find(node => node.type === 'details');
   assert.equal(details.props.className, 'dfw-card dfw-adv-card');
 });
