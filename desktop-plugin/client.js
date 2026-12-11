@@ -47,14 +47,15 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-button:focus-visible,.dfw-settings input:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:3px}
 .dfw-settings .dfw-icon{display:block;flex-shrink:0;width:17px;height:17px}
 .dfw-settings .dfw-conn{display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:28px 28px 34px 20px;grid-template-areas:"mode qr" "link qr" "addr qr" "hint qr";column-gap:12px;row-gap:6px;padding:14px 16px 16px;align-items:start}
-.dfw-settings .dfw-mode{grid-area:mode}
+.dfw-settings .dfw-seg.dfw-mode{grid-area:mode;display:grid;grid-template-columns:repeat(3,1fr);width:100%}
 .dfw-settings .dfw-link-row{grid-area:link;display:flex;align-items:center;gap:8px;min-width:0}
 .dfw-settings .dfw-link-refresh{margin-left:auto;width:64px;height:28px;min-height:0;padding:0;font-size:12px}
 .dfw-settings .dfw-slot-hidden{visibility:hidden}
 .dfw-settings .dfw-addr-row{grid-area:addr;position:relative;min-width:0}
 .dfw-settings .dfw-addr-row .dfw-link{display:block;padding:0 66px 0 10px}
+.dfw-settings .dfw-addr-row.is-copy-only .dfw-link{padding-right:36px}
 .dfw-settings .dfw-addr-row .dfw-link:not([readonly]):focus{outline:2px solid var(--dfw-accent);outline-offset:-2px}
-.dfw-settings .dfw-addr-actions{position:absolute;top:3px;right:3px;display:grid;grid-template-columns:repeat(2,28px);gap:2px}
+.dfw-settings .dfw-addr-actions{position:absolute;top:3px;right:3px;display:grid;grid-auto-flow:column;grid-auto-columns:28px;gap:2px}
 .dfw-settings .dfw-icon-button{width:100%;height:100%;min-width:0;min-height:0;padding:0}
 .dfw-settings .dfw-addr-actions .dfw-icon-button{height:28px;border:0;border-radius:5px;color:var(--dfw-muted)}
 .dfw-settings .dfw-addr-actions .dfw-icon-button[data-copied=true]{color:var(--dfw-ok)}
@@ -120,13 +121,11 @@ window.__ModuleLoader__.load({
   .dfw-settings .dfw-conn{grid-template-columns:1fr;grid-template-rows:36px 184px 36px 40px 20px;grid-template-areas:"mode" "qr" "link" "addr" "hint";row-gap:12px;padding:16px;justify-items:stretch}
   .dfw-settings .dfw-seg{height:36px}
   .dfw-settings .dfw-seg-item{height:32px}
-  .dfw-settings .dfw-mode{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
   .dfw-settings .dfw-qr-slot{justify-self:center;width:184px;height:184px;padding:12px;border-radius:14px}
   .dfw-settings .dfw-link-row{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
   .dfw-settings .dfw-link-row .dfw-seg{justify-self:start}
   .dfw-settings .dfw-link-refresh{justify-self:end;width:88px;height:36px}
-  .dfw-settings .dfw-addr-row .dfw-link{height:40px;padding-right:76px}
-  .dfw-settings .dfw-addr-actions{grid-template-columns:repeat(2,34px)}
+  .dfw-settings .dfw-addr-row .dfw-link{height:40px}
   .dfw-settings .dfw-addr-actions .dfw-icon-button{height:34px}
   .dfw-settings .dfw-hint-line{text-align:center}
   .dfw-settings .dfw-row{flex-direction:column;align-items:stretch;gap:10px}
@@ -480,7 +479,14 @@ window.__ModuleLoader__.load({
             const placeholder = editingEntry ? 'https://your-host.ts.net'
               : linkMode === 'temporary' ? '生成后显示一次性链接' : selected.ready ? '' : selected.pending;
             const copied = flashText('entry') === '已复制';
-            return h('div', { className: 'dfw-addr-row' },
+            const custom = mode === 'custom';
+            const primary = iconButton(editingEntry ? (clearing ? '清空' : '保存') : '复制链接',
+              editingEntry || copied ? 'check' : 'copy', editingEntry ? () => saveCustom(customDraft) : () => copyEntry(shownLink),
+              { disabled: editingEntry ? busy !== '' || (!customDraft.trim() && !customOrigin) : !shownLink,
+                'data-copied': !editingEntry && copied, 'data-error': flashError(editingEntry ? 'custom-save' : 'entry') });
+            const secondary = custom ? iconButton(editingEntry ? '取消' : '编辑', editingEntry ? 'close' : 'edit',
+              editingEntry ? cancelCustom : editCustom, { className: editingEntry && !customOrigin ? ' dfw-slot-hidden' : '' }) : null;
+            return h('div', { className: 'dfw-addr-row' + (custom ? '' : ' is-copy-only') },
               h('input', { className: 'dfw-link', ref: entryInput, type: editingEntry ? 'url' : 'text', value, readOnly: !editingEntry,
                 placeholder, 'aria-label': editingEntry ? '自定义入口地址' : linkMode === 'temporary' ? '临时链接' : '入口地址',
                 spellCheck: false, autoComplete: 'url',
@@ -490,12 +496,7 @@ window.__ModuleLoader__.load({
                   else if (event.key === 'Escape') cancelCustom();
                 } : undefined }),
               h('div', { className: 'dfw-addr-actions' },
-                iconButton(editingEntry ? (clearing ? '清空' : '保存') : '复制链接',
-                  editingEntry || copied ? 'check' : 'copy', editingEntry ? () => saveCustom(customDraft) : () => copyEntry(shownLink),
-                  { disabled: editingEntry ? busy !== '' || (!customDraft.trim() && !customOrigin) : !shownLink,
-                    'data-copied': !editingEntry && copied, 'data-error': flashError(editingEntry ? 'custom-save' : 'entry') }),
-                iconButton(editingEntry ? '取消' : '编辑', editingEntry ? 'close' : 'edit', editingEntry ? cancelCustom : editCustom,
-                  { className: mode !== 'custom' || (editingEntry && !customOrigin) ? ' dfw-slot-hidden' : '' })));
+                ...(editingEntry ? [primary, secondary] : [secondary, primary])));
           };
           const retryRoute = () => void run('route', signal => refresh(signal),
             () => setTemporary('route', '读取失败，重试', { error: true, duration: 4000 }));

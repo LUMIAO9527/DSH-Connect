@@ -150,7 +150,7 @@ test('connection and device sections replace expanding notices with button feedb
 
   const copy = copyButton(nodes);
   const field = nodes.find(node => hasClass(node, 'dfw-addr-actions'));
-  assert.ok(field.children.includes(copy));
+  assert.deepEqual(Array.from(field.children.filter(Boolean)), [copy]);
   assert.equal(copy.props.title, '复制链接');
   assert.equal(text(copy), '');
   const iconPath = node => node.children[0].children[0].props.d;
@@ -316,8 +316,12 @@ test('clearing a saved custom entry is sent as an empty origin', async () => {
   let nodes = view.render();
   nodes.find(node => node.type === 'button' && text(node) === '自定义入口').props.onClick();
   nodes = await view.settle();
+  const addressActions = () => Array.from(nodes.find(node => hasClass(node, 'dfw-addr-actions')).children,
+    node => node.props['aria-label']);
+  assert.deepEqual(addressActions(), ['编辑', '复制链接']);
   button(nodes, '编辑').props.onClick();
   nodes = await view.settle();
+  assert.deepEqual(addressActions(), ['保存', '取消']);
   assert.ok(button(nodes, '取消'), 'an existing value keeps a cancel affordance');
   assert.equal(button(nodes, '保存').props.disabled, false, 'the unchanged value stays savable');
   const input = nodes.find(node => node.props.className === 'dfw-link');
@@ -371,7 +375,7 @@ test('the permanent QR is generated on open and refreshed in place', async () =>
   let nodes = await view.settle();
   const body = () => nodes.find(node => hasClass(node, 'dfw-conn'));
   assert.deepEqual(Array.from(body().children, node => node.props.className),
-    ['dfw-seg dfw-mode', 'dfw-qr-slot is-ready', 'dfw-link-row', 'dfw-addr-row', 'dfw-hint-line']);
+    ['dfw-seg dfw-mode', 'dfw-qr-slot is-ready', 'dfw-link-row', 'dfw-addr-row is-copy-only', 'dfw-hint-line']);
   const css = text(nodes.find(node => node.type === 'style'));
   assert.match(css, /grid-template-areas:"mode qr" "link qr" "addr qr" "hint qr"/);
   assert.match(css, /@container dsh-connect-settings \(max-width: 440px\)/);
