@@ -91,9 +91,8 @@ export async function apply(ctx, config = {}) {
       const bootstrap = await readFile(join(root, 'gateway-bootstrap.js'), 'utf8');
       const mobileStyle = await readFile(join(root, 'mobile.css'), 'utf8');
       const mobileClient = await readFile(join(root, 'mobile-client.js'), 'utf8');
-      const brand = await readFile(join(root, 'brand.svg'), 'utf8');
       ctx.on('webserver/index-inject', table => table.push({ kind: 'script', placement: 'head',
-        text: bootstrap + '\nwindow.__DSH_CONNECT_MOBILE_STYLE__=' + JSON.stringify(mobileStyle) + ';\nwindow.__DSH_CONNECT_BRAND__=' + JSON.stringify(brand) + ';\n' + mobileClient }));
+        text: bootstrap + '\nwindow.__DSH_CONNECT_MOBILE_STYLE__=' + JSON.stringify(mobileStyle) + ';\n' + mobileClient }));
     } catch (error) {
       clearInterval(networkRefresh);
       relayAgent?.close();

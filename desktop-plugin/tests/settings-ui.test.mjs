@@ -22,6 +22,7 @@ const response = value => ({ ok: true, status: 200, json: async () => value });
 const text = node => typeof node === 'string' ? node : (node?.children || []).map(text).join('');
 const all = tree => tree && typeof tree === 'object' ? [tree, ...tree.children.flatMap(all)] : [];
 const button = (nodes, label) => nodes.find(node => node.type === 'button' && text(node).includes(label));
+const copyButton = nodes => nodes.find(node => node.type === 'button' && node.props['aria-label'] === '复制链接');
 const className = node => String(node.props.className || '');
 const hasClass = (node, name) => className(node).split(' ').includes(name);
 
@@ -29,7 +30,8 @@ async function flush() { for (let index = 0; index < 24; index++) await Promise.
 
 async function mount(overrides = {}, options = {}) {
   let module, component, index = 0;
-  const states = [], refs = [], requests = [], effects = [], intervals = [];
+  const states = [], refs = [], requests = [], effects = [], intervals = [], copied = [];
+  const timeouts = new Set();
   const deviceList = options.devices ?? devices;
   const pairingLifetime = options.pairingLifetime ?? 600000;
   const active = { status: { ...status, ...overrides } };
@@ -72,9 +74,11 @@ async function mount(overrides = {}, options = {}) {
   };
   const window = { __ModuleLoader__: { load(value) { module = value.factory(name => name === 'react' ? react : {}); } } };
   const document = { querySelector: () => null, querySelectorAll: () => [], hidden: false };
-  const navigator = { clipboard: { writeText: async () => {} } };
+  const navigator = { clipboard: { writeText: async value => { copied.push(value); } } };
   vm.runInNewContext(source, { window, document, navigator, fetch, AbortController, console,
-    location: { protocol: 'http:', hostname: '127.0.0.1' }, setTimeout: () => 0, clearTimeout: () => {},
+    location: { protocol: 'http:', hostname: '127.0.0.1' },
+    setTimeout: (fn, ms) => { const timer = { fn, ms }; timeouts.add(timer); return timer; },
+    clearTimeout: timer => timeouts.delete(timer),
     setInterval: (fn, ms) => { intervals.push({ fn, ms }); return intervals.length; }, clearInterval: () => {} });
   module.apply({ effect: setup => setup(), slots: { inject: (_name, setup) => setup(), register: (_options, value) => { component = value; } } });
   const render = () => { index = 0; return component(); };
@@ -82,7 +86,7 @@ async function mount(overrides = {}, options = {}) {
   render();
   flushEffects();
   await flush();
-  return { render: () => all(render()), flushEffects, requests, intervals,
+  return { render: () => all(render()), flushEffects, requests, intervals, copied, timeouts,
     get status() { return active.status; },
     async settle() { render(); flushEffects(); await flush(); return all(render()); } };
 }
@@ -143,10 +147,24 @@ test('connection and device sections replace expanding notices with button feedb
   assert.ok(nodes.find(node => node.type === 'h4' && text(node) === '已配对设备'));
   assert.equal(nodes.some(node => String(node.props.className || '').includes('dfw-notice')), false);
 
-  button(nodes, '复制').props.onClick();
+  const copy = copyButton(nodes);
+  const field = nodes.find(node => hasClass(node, 'dfw-link-field'));
+  assert.ok(field.children.includes(copy));
+  assert.equal(copy.props.title, '复制链接');
+  assert.equal(text(copy), '');
+  const iconPath = node => node.children[0].children[0].props.d;
+  const initialIcon = iconPath(copy);
+  copy.props.onClick();
   await flush();
   nodes = view.render();
-  assert.ok(button(nodes, '已复制'), 'copy feedback stays on the original button');
+  assert.deepEqual(view.copied, [relay + '/']);
+  assert.equal(copyButton(nodes).props['data-copied'], true);
+  assert.notEqual(iconPath(copyButton(nodes)), initialIcon);
+  const reset = [...view.timeouts].find(timer => timer.ms === 1600);
+  assert.ok(reset, 'the checkmark lasts 1.6 seconds');
+  reset.fn();
+  nodes = view.render();
+  assert.equal(iconPath(copyButton(nodes)), initialIcon);
 
   const rename = button(nodes, '重命名');
   assert.ok(rename);
@@ -229,13 +247,17 @@ test('every route stays visible and switching changes the address and status lin
 
 test('the relay route offers a retry while the relay is still connecting', async () => {
   const view = await mount();
-  const nodes = await view.settle();
+  let nodes = await view.settle();
   const address = nodes.find(node => node.props.className === 'dfw-link');
   assert.equal(address.props.value, '');
   assert.equal(address.props.placeholder, '正在连接公网中继…');
   assert.ok(button(nodes, '重试'));
   assert.equal(nodes.some(node => hasClass(node, 'dfw-qr-slot')), false, 'no QR slot until the route is ready');
-  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-pair-body')), 'is-single'), true);
+  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-conn')), 'is-single'), true);
+  button(nodes, '临时').props.onClick();
+  nodes = await view.settle();
+  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-conn')), 'is-single'), true);
+  assert.equal(view.requests.filter(entry => entry.url.endsWith('/pairing/open')).length, 0);
   button(nodes, '重试').props.onClick();
   await flush();
   assert.ok(view.requests.filter(entry => entry.url.endsWith('/status')).length >= 2, 'retry re-reads the gateway status');
@@ -265,6 +287,9 @@ test('a detected Tailscale entry is shown with its source and can be overwritten
   assert.equal(button(nodes, '编辑') !== undefined, true, 'a compact edit control sits beside the address');
   assert.equal(nodes.some(node => hasClass(node, 'dfw-qr-slot')), true, 'a ready entry brings its QR code');
 
+  button(nodes, '临时').props.onClick();
+  nodes = await view.settle();
+  assert.ok(address().props.value.startsWith(tailscale + '/mobile-access/pair#'));
   button(nodes, '编辑').props.onClick();
   nodes = await view.settle();
   assert.equal(address().props.readOnly, false);
@@ -345,9 +370,16 @@ test('an unconfigured custom entry shows the writable address bar straight away'
 test('the permanent QR is generated on open and refreshed in place', async () => {
   const view = await mount({ relayAvailable: true, relayBase: relay });
   let nodes = await view.settle();
-  const body = () => nodes.find(node => hasClass(node, 'dfw-pair-body'));
+  const body = () => nodes.find(node => hasClass(node, 'dfw-conn'));
   assert.equal(hasClass(body(), 'is-single'), false, 'a ready route keeps the two columns');
   assert.equal(body().children.length, 2);
+  assert.ok(hasClass(body().children[0], 'dfw-pair-main'));
+  assert.deepEqual(Array.from(body().children[0].children, node => node.props.className),
+    ['dfw-conn-bar', 'dfw-addr-row', 'dfw-hint-line', 'dfw-panel-actions']);
+  assert.ok(hasClass(body().children[1], 'dfw-qr-slot'));
+  const css = text(nodes.find(node => node.type === 'style'));
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) 144px;gap:16px;align-items:stretch/);
+  assert.match(css, /@container dsh-connect-settings \(max-width: 580px\)/);
   const slot = () => nodes.find(node => hasClass(node, 'dfw-qr-slot'));
   assert.ok(slot());
   assert.equal(slot().props['aria-label'], '配对二维码');
@@ -359,36 +391,33 @@ test('the permanent QR is generated on open and refreshed in place', async () =>
   assert.equal(address.props.value, relay + '/');
   assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '跨网络可用 · 经由公网中继 · 首次连接请扫码，已配对设备可直接访问');
   assert.equal(button(nodes, '刷新二维码').props.style.minWidth, '108px');
-  assert.equal(button(nodes, '复制').props.style.minWidth, '74px');
+  assert.equal(copyButton(nodes).props.disabled, false);
   button(nodes, '刷新二维码').props.onClick();
   await flush();
   assert.equal(view.requests.filter(entry => entry.url.endsWith('/pairing/open')).length, 2);
 });
 
-test('a temporary link starts single column with no empty grey placeholder', async () => {
+test('switching to temporary automatically opens one pairing and shows its address, QR and countdown', async () => {
   const view = await mount({ lanOrigin: 'https://192.168.1.141:3446', localNetwork: true });
   let nodes = await view.settle();
   nodes.find(node => node.type === 'button' && text(node) === '局域网').props.onClick();
   nodes = await view.settle();
-  nodes.find(node => node.type === 'button' && text(node) === '临时').props.onClick();
+  const opened = () => view.requests.filter(entry => entry.url.endsWith('/pairing/open'));
+  const before = opened().length;
+  button(nodes, '临时').props.onClick();
   nodes = await view.settle();
-  const body = nodes.find(node => hasClass(node, 'dfw-pair-body'));
-  assert.equal(hasClass(body, 'is-single'), true, 'the QR column collapses instead of holding an empty box');
-  assert.equal(nodes.some(node => hasClass(node, 'dfw-qr-slot')), false);
-  const address = nodes.find(node => node.props.className === 'dfw-link');
-  assert.equal(address.props.value, '');
-  assert.equal(address.props.placeholder, '生成后显示一次性链接');
-  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '一次性分享链接，生成后 10 分钟内有效');
-  assert.equal(button(nodes, '复制').props.disabled, true);
-
-  button(nodes, '生成临时链接').props.onClick();
-  await flush();
-  assert.equal(view.requests.filter(entry => entry.url.endsWith('/pairing/open')).at(-1).body.mode, 'lan');
-  nodes = await view.settle();
+  assert.equal(opened().length, before + 1);
+  assert.deepEqual(opened().at(-1).body, { ttlMs: 600000, mode: 'lan' });
+  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-conn')), 'is-single'), false);
   assert.ok(String(nodes.find(node => node.props.className === 'dfw-link').props.value).includes('/pair#token='));
   assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '一次性链接 · 剩余 10:00');
   assert.ok(nodes.some(node => hasClass(node, 'dfw-qr-slot')), 'the QR appears once the temporary link exists');
-  assert.ok(button(nodes, '重新生成'));
+  assert.equal(copyButton(nodes).props.disabled, false);
+  nodes = await view.settle();
+  assert.equal(opened().length, before + 1);
+  button(nodes, '重新生成').props.onClick();
+  await flush();
+  assert.equal(opened().length, before + 2);
 });
 
 test('an expired temporary pairing dims the QR and refreshes it in place', async () => {
@@ -398,15 +427,13 @@ test('an expired temporary pairing dims the QR and refreshes it in place', async
   nodes = await view.settle();
   nodes.find(node => node.type === 'button' && text(node) === '临时').props.onClick();
   nodes = await view.settle();
-  button(nodes, '生成临时链接').props.onClick();
-  await flush();
-  nodes = await view.settle();
   const slot = nodes.find(node => hasClass(node, 'dfw-qr-slot'));
   assert.ok(slot, 'the expired QR keeps its slot');
   assert.equal(hasClass(slot, 'is-expired'), true);
   assert.equal(slot.props['aria-label'], '二维码已过期');
-  const capsule = nodes.find(node => node.type === 'button' && text(node) === '刷新二维码');
+  const capsule = slot.children.find(node => node.type === 'button' && hasClass(node, 'dfw-qr-refresh'));
   assert.ok(capsule, 'the capsule refreshes without leaving the page');
+  assert.equal(text(capsule), '重新生成');
   assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '已过期，请重新生成');
   assert.equal(nodes.find(node => node.props.className === 'dfw-link').props.value, '');
   const opened = view.requests.filter(entry => entry.url.endsWith('/pairing/open')).length;
@@ -422,14 +449,16 @@ test('a failed temporary generation keeps the single column and the action', asy
   nodes = await view.settle();
   nodes.find(node => node.type === 'button' && text(node) === '临时').props.onClick();
   nodes = await view.settle();
-  button(nodes, '生成临时链接').props.onClick();
-  await flush();
-  nodes = await view.settle();
-  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-pair-body')), 'is-single'), true);
+  assert.equal(hasClass(nodes.find(node => hasClass(node, 'dfw-conn')), 'is-single'), true);
   assert.equal(nodes.some(node => hasClass(node, 'dfw-qr-slot')), false, 'a failed generation leaves no empty slot');
-  const retry = nodes.find(node => node.type === 'button' && hasClass(node, 'dfw-button-primary'));
-  assert.ok(retry, 'the primary action stays available after a failure');
-  assert.ok(text(retry).includes('生成失败'));
+  assert.equal(text(nodes.find(node => hasClass(node, 'dfw-hint-line'))), '生成失败，请重试');
+  const opened = () => view.requests.filter(entry => entry.url.endsWith('/pairing/open')).length;
+  const before = opened();
+  nodes = await view.settle();
+  assert.equal(opened(), before);
+  button(nodes, '重新生成').props.onClick();
+  await flush();
+  assert.equal(opened(), before + 1);
 });
 
 test('an unconfigured installation keeps its setup and update controls', async () => {

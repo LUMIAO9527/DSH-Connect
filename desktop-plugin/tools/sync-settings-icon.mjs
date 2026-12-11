@@ -1,8 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 const root = new URL('../', import.meta.url);
-// The sidebar icon is the monochrome DSH Connect glyph so it can inherit the host's text colour.
-const svg = await readFile(new URL('brand.svg', root), 'utf8');
+const svg = (await readFile(new URL('brand.svg', root), 'utf8')).trim();
 const descriptor = JSON.parse(await readFile(new URL('package.json', root), 'utf8'));
 const target = new URL(existsSync(new URL('src/client.js', root)) ? 'src/client.js' : 'client.js', root);
 const source = await readFile(target, 'utf8');
@@ -13,11 +12,9 @@ const block = `    /* settings-icon:start */
       if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !ctx.effect) return;
       ctx.effect(() => {
         const mark = ${JSON.stringify(id)}, label = ${JSON.stringify(label)};
-        const glyph = ${JSON.stringify(svg.replaceAll('currentColor', '#000'))};
         const style = document.createElement('style');
         const selector = 'button[data-dsh-plugin-icon="' + mark + '"] svg';
-        const mask = 'url("data:image/svg+xml,' + encodeURIComponent(glyph) + '") center/contain no-repeat';
-        style.textContent = selector + '{width:16px;height:16px;flex-shrink:0;display:block;background-color:currentColor;-webkit-mask:' + mask + ';mask:' + mask + '}' + selector + '>*{visibility:hidden}';
+        style.textContent = selector + '{width:16px;height:16px;flex-shrink:0;display:block;background:url("' + BRAND_ICON + '") center/contain no-repeat}' + selector + '>*{visibility:hidden}';
         document.head.appendChild(style);
         const update = () => {
           for (const button of document.querySelectorAll('[role="dialog"][data-shortcut-modal="settings"] nav button')) {
@@ -30,7 +27,10 @@ const block = `    /* settings-icon:start */
       }, 'plugin settings glyph');
     }
     /* settings-icon:end */`;
-const updated = source.replace(/    \/\* settings-icon:start \*\/[\s\S]*?    \/\* settings-icon:end \*\//, () => block);
-if (updated === source && !source.includes('/* settings-icon:start */')) throw new Error('Settings icon marker missing.');
+const svgLine = /^    const BRAND_SVG = .*;$/m;
+const iconBlock = /    \/\* settings-icon:start \*\/[\s\S]*?    \/\* settings-icon:end \*\//;
+if (!svgLine.test(source) || !iconBlock.test(source)) throw new Error('Settings icon marker missing.');
+const updated = source.replace(svgLine, () => '    const BRAND_SVG = ' + JSON.stringify(svg) + ';')
+  .replace(iconBlock, () => block);
 if (process.argv.includes('--check')) { if (updated !== source) throw new Error('Run node tools/sync-settings-icon.mjs.'); }
 else await writeFile(target, updated, 'utf8');

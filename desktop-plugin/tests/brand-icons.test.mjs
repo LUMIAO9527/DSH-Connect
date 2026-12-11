@@ -48,19 +48,20 @@ test('the plugin icon is the HarmonyOS launcher mark, not the retired ring mark'
   const icon = await read('icon.svg');
   assert.match(icon, /viewBox="0 0 1024 1024"/, 'drawn in the launcher artwork space');
   assert.match(icon, /<linearGradient id="dsc-tile"[\s\S]*?#fafafa[\s\S]*?#eaeaea[\s\S]*?#c6c6c6/, 'same light-grey gradient as app_icon_background.svg');
-  assert.match(icon, /stroke-linecap="round"/, 'the halftone discs');
-  const discs = icon.match(/M[\d.]+ [\d.]+h\.01/g) ?? [];
-  assert.ok(discs.length >= 900, 'the whole traced whale is drawn');
+  const discs = icon.match(/M[\d.]+ [\d.]+a6\.08 /g) ?? [];
+  assert.equal(discs.length, JSON.parse(await repo('branding/whale-dots.json')).dots.length, 'the whole traced whale is drawn');
   assert.doesNotMatch(icon, /#17191e/, 'the retired dark ring tile is gone');
   assert.doesNotMatch(icon, /stroke-dasharray/, 'no portal ring');
   assert.equal(await repo('branding/whale-icon.svg'), icon, 'the branding source and the shipped icon are one asset');
 })
 
-test('the sidebar glyph is a single-colour silhouette that follows the host text colour', async () => {
+test('the settings mark uses the rounded HarmonyOS launcher tile', async () => {
   const glyph = await read('brand.svg');
-  assert.match(glyph, /fill="currentColor"/);
-  assert.doesNotMatch(glyph, /linearGradient|url\(#/);
-  assert.match(glyph, /viewBox="0 0 32 32"/);
+  const rounded = await repo('branding/whale-icon-rounded.svg');
+  assert.equal(glyph.slice(0, glyph.indexOf('<path')), rounded.slice(0, rounded.indexOf('<path')));
+  assert.match(glyph, /rx="240"/);
+  const dots = glyph.match(/M[\d.]+ [\d.]+a[\d.]+ [\d.]+ 0 1 0 /g) ?? [];
+  assert.ok(dots.length >= 30 && dots.length <= 60, 'a coarse halftone for 36px settings tiles');
   const brand = await read('lib/brand.mjs');
   assert.ok(brand.includes('export const BRAND_SVG = '));
   assert.ok(brand.includes('export const BRAND_LOCKUP_SVG = '), 'the host lockup still ships for the splash');
@@ -113,17 +114,15 @@ test('the Orca project icon is the shipped dot-matrix tile', async () => {
   assert.deepEqual(icon, await repoBytes('branding/dsh-icon-512.png'), 'the project icon is the generated tile, not a second drawing');
 })
 
-test('the settings entry falls back to the same glyph the host injects', async () => {
+test('the settings header and sidebar share the generated brand asset', async () => {
   const glyph = await read('brand.svg');
   const client = await read('client.js');
   const match = client.match(/const BRAND_SVG = ("(?:[^"\\]|\\.)*");/);
-  assert.ok(match, 'client.js keeps a mark for hosts that have not injected one');
-  const fallback = JSON.parse(match[1]);
-  // The host injects brand.svg as window.__DSH_CONNECT_BRAND__; the copy inside
-  // the bundle is only a fallback, so it has to be the same artwork, never the
-  // retired ring that used to sit beside the whale.
-  assert.equal(fallback, glyph.trim(), 'the fallback is brand.svg byte for byte');
-  assert.doesNotMatch(fallback, /stroke-dasharray|<circle/, 'no retired ring geometry');
+  assert.ok(match);
+  assert.equal(JSON.parse(match[1]), glyph.trim());
+  assert.ok(client.includes("h('img', { src: BRAND_ICON, alt: '' })"));
+  assert.ok(client.includes("background:url(\"' + BRAND_ICON"));
+  assert.doesNotMatch(await read('index.js'), /__DSH_CONNECT_BRAND__/);
 })
 
 // Every text asset the plugin ships or draws from, minus the test fixtures

@@ -9,9 +9,6 @@ $read = { param($path) [IO.File]::ReadAllText($path).Replace(([string][char]13 +
 # from those numbers keeps the desktop tile, the vector icon and every PNG the
 # same artwork instead of three hand-drawn approximations of it.
 $artwork = ConvertFrom-Json (& $read (Join-Path $PSScriptRoot 'whale-dots.json'))
-# The sidebar glyph is the same whale as a solid silhouette: at 16px the halftone
-# collapses into a smear, and a single colour follows the host's text colour.
-$glyph = & $read (Join-Path $PSScriptRoot 'whale-mark.svg')
 # Official DeepSeek Harness welcome lockup, extracted from the installed DSH app.
 $lockup = & $read (Join-Path $PSScriptRoot 'dsh-lockup.svg')
 # The splash page stacks the whale above the wordmark, so both are split out.
@@ -30,19 +27,25 @@ $darkest = ($inks | Measure-Object -Minimum).Minimum
 $lightest = ($inks | Measure-Object -Maximum).Maximum
 $step = [Math]::Max(1, [Math]::Ceiling(($lightest - $darkest + 1) / $levels))
 $format = [Globalization.CultureInfo]::InvariantCulture
-$groups = @{}
-foreach ($disc in $discs) {
-    $level = [int][Math]::Min($levels - 1, [Math]::Floor(($disc[2] - $darkest) / $step))
-    $tone = [int]($darkest + $level * $step)
-    $key = [string]$tone
-    if (-not $groups.ContainsKey($key)) { $groups[$key] = [Text.StringBuilder]::new() }
-    # A zero-length stroke with a round cap is an exact circle and costs a third
-    # of a <circle> element per disc.
-    [void]$groups[$key].Append(('M{0} {1}h.01' -f $disc[0].ToString('0.#', $format), $disc[1].ToString('0.#', $format)))
+function New-DotLayer($points, [double]$dotRadius) {
+    $groups = @{}
+    $r = $dotRadius.ToString('0.##', $format)
+    $d = ($dotRadius * 2).ToString('0.##', $format)
+    foreach ($disc in $points) {
+        $level = [int][Math]::Min($levels - 1, [Math]::Floor(($disc[2] - $darkest) / $step))
+        $key = [string][int]($darkest + $level * $step)
+        if (-not $groups.ContainsKey($key)) { $groups[$key] = [Text.StringBuilder]::new() }
+        # Closed arcs keep each dot visible when Chrome rasterizes a small SVG.
+        $x = ($disc[0] - $dotRadius).ToString('0.##', $format)
+        $y = $disc[1].ToString('0.##', $format)
+        [void]$groups[$key].Append(('M{0} {1}a{2} {2} 0 1 0 {3} 0a{2} {2} 0 1 0 -{3} 0z' -f $x, $y, $r, $d))
+    }
+    ($groups.Keys | Sort-Object { [int]$_ } | ForEach-Object {
+        $tone = ([int]$_).ToString('x2')
+        '  <path d="' + $groups[$_].ToString() + '" fill="#' + ($tone * 3) + '"/>'
+    }) -join $lf
 }
-$discLayer = ($groups.Keys | Sort-Object { [int]$_ } | ForEach-Object {
-    '  <path d="' + $groups[$_].ToString() + '" stroke="#' + ([int]$_).ToString('x2') + ([int]$_).ToString('x2') + ([int]$_).ToString('x2') + '" stroke-width="' + [double]($radius * 2).ToString('0.##', $format) + '" stroke-linecap="round" fill="none"/>'
-}) -join $lf
+$discLayer = New-DotLayer $discs $radius
 # The HarmonyOS launcher pairs this foreground with its own light-grey gradient
 # background (AppScope/resources/base/media/app_icon_background.svg).
 $tile = @(
@@ -81,6 +84,26 @@ $discs = @($discs | ForEach-Object {
     $v = -$_[0] * [Math]::Sin($angle) + $_[1] * [Math]::Cos($angle)
     , @($_[0], $_[1], $_[2], [int][Math]::Round($u / $lattice), [int][Math]::Round($v / $lattice))
 })
+function Get-LatticeDots([int]$block) {
+    $cells = @{}
+    foreach ($disc in $discs) {
+        $key = ('{0}:{1}' -f [Math]::Floor($disc[3] / $block), [Math]::Floor($disc[4] / $block))
+        if (-not $cells.ContainsKey($key)) { $cells[$key] = New-Object 'System.Collections.Generic.List[object]' }
+        $cells[$key].Add($disc)
+    }
+    foreach ($key in $cells.Keys) {
+        $cell = $cells[$key]
+        $x = 0.0; $y = 0.0; $ink = 0.0
+        foreach ($disc in $cell) { $x += $disc[0]; $y += $disc[1]; $ink += $disc[2] }
+        , @(($x / $cell.Count), ($y / $cell.Count), [int][Math]::Round($ink / $cell.Count))
+    }
+}
+# At 36px the traced pitch is less than half a pixel. Group six steps per
+# dot so the settings tile keeps the same whale in a legible halftone.
+$settingsBlock = 6
+$settingsDots = Get-LatticeDots $settingsBlock | Sort-Object { $_[0] }, { $_[1] }
+$settingsLayer = New-DotLayer $settingsDots ($lattice * $settingsBlock * 0.37)
+$settingsTile = $rounded.Replace($discLayer, $settingsLayer)
 function New-Mark([int]$size, [double]$coverage) {
     $canvas = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $graphics = [System.Drawing.Graphics]::FromImage($canvas)
@@ -97,17 +120,8 @@ function New-Mark([int]$size, [double]$coverage) {
     $pitch = $lattice * $scale
     $block = [Math]::Max(1, [Math]::Ceiling(3.5 / $pitch))
     $brush = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::Black)
-    $cells = @{}
-    foreach ($disc in $discs) {
-        $key = ('{0}:{1}' -f [Math]::Floor($disc[3] / $block), [Math]::Floor($disc[4] / $block))
-        if (-not $cells.ContainsKey($key)) { $cells[$key] = New-Object 'System.Collections.Generic.List[object]' }
-        $cells[$key].Add($disc)
-    }
-    foreach ($key in $cells.Keys) {
-        $cell = $cells[$key]
-        $x = 0.0; $y = 0.0; $ink = 0.0
-        foreach ($disc in $cell) { $x += $disc[0]; $y += $disc[1]; $ink += $disc[2] }
-        $x /= $cell.Count; $y /= $cell.Count; $ink = [int][Math]::Round($ink / $cell.Count)
+    foreach ($disc in (Get-LatticeDots $block)) {
+        $x, $y, $ink = $disc
         $brush.Color = [System.Drawing.Color]::FromArgb(255, $ink, $ink, $ink)
         $radiusPx = $pitch * $block * 0.49
         $graphics.FillEllipse($brush,
@@ -124,11 +138,11 @@ function New-Mark([int]$size, [double]$coverage) {
 $outputs = [ordered]@{}
 $outputs['branding\whale-icon.svg'] = $tile
 $outputs['branding\whale-icon-rounded.svg'] = $rounded
-$outputs['desktop-plugin\brand.svg'] = $glyph
+$outputs['desktop-plugin\brand.svg'] = $settingsTile
 $outputs['desktop-plugin\icon.svg'] = $tile
 $outputs['desktop-plugin\lib\brand.mjs'] = @(
     '// Generated by branding/Build-Brand.ps1 from the DSH Connect mark and the official DSH lockup assets.'
-    'export const BRAND_SVG = ' + (& $escape $glyph) + ';'
+    'export const BRAND_SVG = ' + (& $escape $settingsTile) + ';'
     'export const BRAND_LOCKUP_SVG = ' + (& $escape $lockup) + ';'
     'export const BRAND_WHALE_SVG = ' + (& $escape $whaleMark) + ';'
     'export const BRAND_WORDMARK_SVG = ' + (& $escape $wordmark) + ';'
@@ -182,4 +196,8 @@ foreach ($relative in $binaries.Keys) {
         [IO.File]::WriteAllBytes($destination, $binaries[$relative])
     }
 }
+$syncArgs = @(Join-Path $projectRoot 'desktop-plugin\tools\sync-settings-icon.mjs')
+if ($Check) { $syncArgs += '--check' }
+node @syncArgs
+if ($LASTEXITCODE -ne 0) { throw 'Plugin icon generation or verification failed.' }
 Write-Output ('Brand assets ' + $(if ($Check) { 'verified' } else { 'generated' }) + ': ' + ($outputs.Count + $binaries.Count))
