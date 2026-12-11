@@ -9,6 +9,7 @@ import { updateController } from './lib/updates.mjs';
 import { DSHConnectGateway, VERSION } from './lib/mobile-access/connection.mjs';
 import { localNetworkAddress, localNetworkIdentity } from './lib/mobile-access/lan.mjs';
 import { readRelaySettings, startRelayAgent } from './lib/mobile-access/relay.mjs';
+import { tailscaleDiscovery } from './lib/mobile-access/tailscale.mjs';
 import { assertLocalAdminTrust, sendJson, readJsonObject } from './lib/mobile-access/core/http-security.mjs';
 
 export const name = 'dsh-connect';
@@ -46,6 +47,10 @@ export async function apply(ctx, config = {}) {
     catch { configurationError = '同网连接的电脑身份无法读取。'; }
   }
   let networkRefresh;
+  // Read-only Tailscale probe. The first run is fired here and never awaited, so
+  // a machine without Tailscale opens the settings page exactly as before.
+  const tailscale = tailscaleDiscovery({ port: config.listenPort ?? 3446 });
+  void tailscale.refresh();
   if (publicOrigin || lan || config.localNetwork !== false) {
     try {
       if (!isAbsolute(stateDirectory)) throw new Error('配对状态目录必须是绝对路径。');
@@ -58,7 +63,8 @@ export async function apply(ctx, config = {}) {
         sessionTtlMs: (config.sessionLifetimeHours ?? 8) * 3600000,
       }, { authenticatedUrl: () => ctx.connection.authenticatedUrl(ctx.webServer.getOrigin()),
         remoteReady: () => Boolean(config.publicOrigin) || !relay || relayAgent?.online === true,
-        relayReady: () => relayAgent?.online === true, configurationEditable: () => Boolean(ctx.get?.('configEditor')) });
+        relayReady: () => relayAgent?.online === true, configurationEditable: () => Boolean(ctx.get?.('configEditor')),
+        detectedOrigin: () => tailscale.origin() });
       await gateway.start();
       if (relay) relayAgent = startRelayAgent({ settings: relay, gatewayPort: gateway.relayServer?.address().port ?? gateway.address().port });
       const running = gateway;
@@ -78,7 +84,10 @@ export async function apply(ctx, config = {}) {
         networkRefresh = setInterval(() => { void refreshNetwork(); }, 5000);
         networkRefresh.unref();
       }
-      ctx.effect(() => async () => { clearInterval(networkRefresh); relayAgent?.close(); await running.close(); }, 'DSH Connect gateway lifetime');
+      // A Tailscale Serve/Funnel name can appear after startup; each change asks
+      // the gateway to trust that public host on its loopback listener.
+      const stopTailscale = tailscale.subscribe(() => { void running.refreshDetectedOrigin().catch(() => {}); });
+      ctx.effect(() => async () => { clearInterval(networkRefresh); stopTailscale(); relayAgent?.close(); await running.close(); }, 'DSH Connect gateway lifetime');
       const bootstrap = await readFile(join(root, 'gateway-bootstrap.js'), 'utf8');
       const mobileStyle = await readFile(join(root, 'mobile.css'), 'utf8');
       const mobileClient = await readFile(join(root, 'mobile-client.js'), 'utf8');
@@ -149,10 +158,28 @@ export async function apply(ctx, config = {}) {
           sendJson(response, 200, { saved: true }, false);
         } catch { sendJson(response, 400, { error: 'configuration_refused', message: '地址未能保存，请检查 HTTPS 地址后重试。' }, false); } return;
       }
+      // The custom entry is the same `publicOrigin` field, so an existing profile
+      // keeps working; an empty value clears it and lets the detected Tailscale
+      // recommendation show through again.
+      if (request.method === 'POST' && request.url === adminPath + '/custom-origin') {
+        try {
+          const body = await readJsonObject(request, 4096);
+          const origin = body.origin === '' ? '' : validateOrigin(body.origin);
+          const editor = ctx.get('configEditor');
+          const entry = editor?.entries().find(row => row.fiber?.ctx === ctx || row.options.id === ctx.fiber?.entry?.options?.id || row.options.name === name);
+          if (!entry) throw new Error('Configuration editor unavailable');
+          await editor.edit(entry, raw => ({ ...connectionFields(config), ...raw, publicOrigin: origin }));
+          sendJson(response, 200, { saved: true, origin }, false);
+        } catch { sendJson(response, 400, { error: 'configuration_refused', message: '地址未能保存，请检查 HTTPS 地址后重试。' }, false); } return;
+      }
       if (request.method === 'GET' && request.url === adminPath + '/status') {
+        void tailscale.refresh();
         if (!gateway) {
+          const detected = tailscale.origin();
           sendJson(response, 200, { configured: false, version: VERSION, error: configurationError,
             editable: Boolean(ctx.get?.('configEditor')), listenPort: config.listenPort ?? 3446,
+            customOrigin: detected, customSource: detected ? 'tailscale' : '', customReady: false,
+            tailscaleOrigin: detected,
             message: '电脑接入家庭或办公局域网后，可生成同网配对二维码。' }, false);
           return;
         }

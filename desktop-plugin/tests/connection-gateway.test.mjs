@@ -58,6 +58,17 @@ async function openPairing(gateway, mode) {
   } finally { await close(server); }
 }
 
+async function adminStatus(gateway) {
+  const route = gateway.localAdminRoute('/admin', () => true);
+  const server = http.createServer(route.handler);
+  await listen(server);
+  try {
+    const host = '127.0.0.1:' + server.address().port;
+    const reply = await request(server.address().port, '/admin/status', { headers: { host, origin: 'http://' + host } });
+    return reply.json();
+  } finally { await close(server); }
+}
+
 test('automatic local binding selects one private subnet and excludes public and virtual adapters', () => {
   const wireless = { address: '192.168.1.141', cidr: '192.168.1.141/25' };
   const virtual = { address: '172.22.16.1', cidr: '172.22.16.1/20' };
@@ -343,7 +354,7 @@ async function fixture(t, options = {}) {
   const store = new MemoryDeviceStore();
   const input = { stateFile: '/tmp/dsh-connection-gateway-fixture.json', upstreamOrigin: `http://127.0.0.1:${host.address().port}`,
     publicOrigin: origin, listenPort: 0, ...options.gateway };
-  const dependencies = { store, authenticatedUrl: () => input.upstreamOrigin + '/?launch=fixture' };
+  const dependencies = { store, authenticatedUrl: () => input.upstreamOrigin + '/?launch=fixture', ...options.dependencies };
   let gateway = new DSHConnectGateway(input, dependencies); await gateway.start();
   const pair = async () => {
     const opening = await gateway.access.openPairing();
@@ -837,4 +848,51 @@ test('resetting all grants ends existing sockets and rejects old requests and re
     assert.equal((await request(env.port, '/', { headers: { cookie: device.cookie } })).status, 401);
     assert.equal((await post(env.port, '/mobile-access/auth/renew', {}, { cookie: device.cookie })).status, 401);
   }
+});
+
+test('a saved address is the custom entry and a detected tailnet name stays a recommendation', async t => {
+  const detected = 'https://fixture-node.tail1234.ts.net';
+  const env = await fixture(t, { dependencies: { detectedOrigin: () => detected } });
+  await env.gateway.refreshDetectedOrigin();
+  assert.deepEqual(env.gateway.customEntry(), { origin, source: 'manual', ready: true });
+  assert.equal(env.gateway.detectedServer, undefined, 'a saved entry keeps the loopback port to itself');
+  const status = await adminStatus(env.gateway);
+  assert.equal(status.customOrigin, origin);
+  assert.equal(status.customSource, 'manual');
+  assert.equal(status.customReady, true);
+  assert.equal(status.tailscaleOrigin, detected, 'the detection is still reported');
+  assert.equal(status.fixedOrigin, origin, 'the existing fixedOrigin field keeps working');
+  const opened = await openPairing(env.gateway, 'custom');
+  assert.equal(opened.status, 201);
+  assert.match(opened.pairUrl, /^https:\/\/harmony\.test\/mobile-access\/pair#instance=/);
+});
+
+test('a detected Tailscale name is served on its own loopback listener and can pair', { timeout: 10000 }, async t => {
+  const detected = 'https://fixture-node.tail1234.ts.net';
+  const env = await fixture(t, { gateway: { publicOrigin: '' }, dependencies: { detectedOrigin: () => detected } });
+  await env.gateway.refreshDetectedOrigin();
+  assert.deepEqual(env.gateway.customEntry(), { origin: detected, source: 'tailscale', ready: true });
+  const port = env.gateway.detectedServer.address().port;
+  const health = await request(port, '/mobile-access/health', { headers: { host: 'fixture-node.tail1234.ts.net' } });
+  assert.equal(health.status, 200, 'the tailnet edge reaches the gateway on loopback');
+  assert.equal((await request(port, '/mobile-access/health', { headers: { host: 'other.example' } })).status, 403);
+  const status = await adminStatus(env.gateway);
+  assert.equal(status.customOrigin, detected);
+  assert.equal(status.customSource, 'tailscale');
+  assert.equal(status.customReady, true);
+  assert.equal(status.configured, true, 'a detected entry is enough to show the connection card');
+  assert.ok(env.gateway.connectionRoutes().some(route => route.kind === 'tailscale' && route.base === detected));
+  const opened = await openPairing(env.gateway, 'custom');
+  assert.equal(opened.status, 201);
+  assert.match(opened.pairUrl, /^https:\/\/fixture-node\.tail1234\.ts\.net\/mobile-access\/pair#instance=[a-f0-9]{64}&token=[A-Za-z0-9_-]{43}$/);
+  const before = env.gateway.detectedServer;
+  await env.gateway.refreshDetectedOrigin();
+  assert.equal(env.gateway.detectedServer, before, 'an unchanged detection reuses its listener');
+});
+
+test('a custom pairing request is refused while nothing is configured', async t => {
+  const env = await fixture(t, { gateway: { publicOrigin: '' } });
+  assert.deepEqual(env.gateway.customEntry(), { origin: '', source: '', ready: false });
+  assert.equal((await openPairing(env.gateway, 'custom')).status, 409);
+  assert.equal((await openPairing(env.gateway, 'pastry')).status, 400);
 });

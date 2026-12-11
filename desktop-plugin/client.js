@@ -46,43 +46,37 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-button:disabled{opacity:.45;cursor:not-allowed}
 .dfw-settings .dfw-button:focus-visible,.dfw-settings input:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:3px}
 .dfw-settings .dfw-icon{display:block;flex-shrink:0;width:17px;height:17px}
-.dfw-settings .dfw-pairing{margin:0 16px 12px;padding:12px;border:1px solid var(--dfw-line);border-radius:12px;background:var(--dfw-soft)}
-.dfw-settings .dfw-stack{display:grid;gap:12px}
-.dfw-settings .dfw-panel{display:grid;gap:12px;padding:16px}
-.dfw-settings .dfw-controls{display:flex;align-items:end;flex-wrap:wrap;gap:10px 24px}
-.dfw-settings .dfw-control{display:grid;gap:5px;min-width:0}
-.dfw-settings .dfw-label{font-size:12px;font-weight:500;color:var(--dfw-muted)}
-.dfw-settings .dfw-select{width:fit-content;max-width:100%;min-height:34px;padding:4px 10px;border:1px solid var(--dfw-line);border-radius:9px;background:var(--dfw-soft);color:var(--dfw-ink);font:inherit;font-size:13px;cursor:pointer}
-.dfw-settings .dfw-select:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:2px}
-.dfw-settings .dfw-select:disabled{opacity:.5}
-.dfw-settings .dfw-panel-head{display:grid;gap:4px}
-.dfw-settings .dfw-panel-title{font-size:14px;font-weight:600}
-.dfw-settings .dfw-panel-desc{font-size:12px;line-height:1.55;color:var(--dfw-muted)}
-.dfw-settings .dfw-panel-route{display:flex;align-items:baseline;gap:6px;min-width:0;font-size:12px;line-height:1.55;color:var(--dfw-muted)}
-.dfw-settings .dfw-panel-route code{font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--dfw-ink);overflow-wrap:anywhere}
-.dfw-settings .dfw-panel-body{display:grid;gap:10px}
+.dfw-settings .dfw-conn{padding:14px 16px 16px}
+.dfw-settings .dfw-conn-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding-bottom:12px;border-bottom:1px solid var(--dfw-line)}
+.dfw-settings .dfw-pair-body{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:16px;align-items:center;margin-top:14px}
+.dfw-settings .dfw-pair-body.is-single{grid-template-columns:minmax(0,1fr)}
+.dfw-settings .dfw-pair-main{display:grid;gap:8px;min-width:0}
+.dfw-settings .dfw-addr-row{display:flex;align-items:center;gap:8px;min-width:0}
+.dfw-settings .dfw-addr-row .dfw-link{flex:1 1 auto;min-width:0}
+.dfw-settings .dfw-addr-row .dfw-button{height:34px}
+.dfw-settings .dfw-addr-row .dfw-button-copy{min-width:74px}
+.dfw-settings .dfw-addr-row .dfw-button-compact{min-width:0;padding-inline:10px}
+.dfw-settings .dfw-hint-line{min-width:0;font-size:12px;line-height:1.5;color:var(--dfw-muted);font-variant-numeric:tabular-nums}
+.dfw-settings .dfw-hint-line[data-tone=warn]{color:var(--dfw-danger)}
 .dfw-settings .dfw-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
-.dfw-settings .dfw-pair-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,28cqw,196px);gap:18px;align-items:center}
-.dfw-settings .dfw-pair-form{display:grid;min-width:0;gap:12px}
-.dfw-settings .dfw-qr-slot{width:100%;aspect-ratio:1;box-sizing:border-box;display:grid;place-items:center;overflow:hidden;border-radius:12px;background:var(--dfw-soft);border:1px solid var(--dfw-line);color:var(--dfw-muted)}
-.dfw-settings .dfw-qr-slot>.dfw-icon{width:32%;height:32%;opacity:.32}
-.dfw-settings .dfw-qr-slot.has-code{background:white;padding:8px}
-.dfw-settings .dfw-qr-slot.has-code svg{display:block;width:100%;height:100%}
-@container dsh-connect-settings (max-width:420px){.dfw-settings .dfw-pair-layout{grid-template-columns:minmax(0,1fr)}.dfw-settings .dfw-qr-slot{max-width:168px;justify-self:center}}
+.dfw-settings .dfw-qr-slot{position:relative;width:132px;height:132px;padding:8px;box-sizing:border-box;overflow:hidden;border:1px solid var(--dfw-line);border-radius:12px;background:#fff;justify-self:end}
+.dfw-settings .dfw-qr-code{width:100%;height:100%;line-height:0}
+.dfw-settings .dfw-qr-slot svg{display:block;width:100%;height:100%}
+.dfw-settings .dfw-qr-slot.is-expired svg{opacity:.22;filter:blur(1.5px)}
+.dfw-settings .dfw-qr-refresh{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:5px 11px;border:0;border-radius:999px;background:color-mix(in srgb,var(--dfw-ink) 74%,transparent);color:var(--dfw-inverse);font:inherit;font-size:12px;line-height:1.5;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.dfw-settings .dfw-qr-refresh:hover{background:color-mix(in srgb,var(--dfw-ink) 88%,transparent)}
+.dfw-settings .dfw-adv-card{margin-top:16px}
+.dfw-settings .dfw-adv-summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;list-style:none;cursor:pointer}
+.dfw-settings .dfw-adv-summary::-webkit-details-marker{display:none}
+.dfw-settings .dfw-adv-title{font-size:14px;font-weight:600}
+.dfw-settings .dfw-adv-sub{margin-right:auto;font-size:12px;color:var(--dfw-muted)}
+.dfw-settings .dfw-adv-chevron{display:block;flex:none;width:14px;height:14px;color:var(--dfw-muted);transition:rotate 160ms cubic-bezier(.2,.7,.25,1)}
+.dfw-settings .dfw-adv-card[open] .dfw-adv-chevron{rotate:90deg}
+.dfw-settings .dfw-adv-body{display:grid;gap:10px;padding:12px 16px 14px;border-top:1px solid var(--dfw-line)}
+.dfw-settings .dfw-adv-note{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
 .dfw-settings .dfw-seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content;max-width:100%}
-.dfw-settings .dfw-seg-item{padding:5px 13px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;touch-action:manipulation}
+.dfw-settings .dfw-seg-item{padding:5px 13px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:13px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
-.dfw-settings .dfw-stack>.dfw-card>.dfw-pairing-body{padding:0 16px 14px}
-.dfw-settings .dfw-pairing-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;margin-bottom:10px}
-.dfw-settings .dfw-pairing-state{font-size:12px;font-weight:600;color:var(--dfw-ink)}
-.dfw-settings .dfw-pairing-state[data-expired=true]{color:var(--dfw-muted);font-weight:400}
-.dfw-settings .dfw-pairing-body{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:14px;align-items:start}
-.dfw-settings .dfw-pairing-main{min-width:0}
-.dfw-settings .dfw-pairing-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.dfw-settings .dfw-qr{width:168px;max-width:100%;padding:10px;border:1px solid var(--dfw-line);border-radius:12px;background:#fff;line-height:0}
-.dfw-settings .dfw-qr svg{width:100%;height:auto}
-.dfw-settings .dfw-qr[aria-disabled=true]{opacity:.3}
-.dfw-settings .dfw-note{margin-top:10px;font-size:12px;color:var(--dfw-muted)}
 .dfw-settings .dfw-device-list{list-style:none;padding:0;margin:0}
 .dfw-settings .dfw-device{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 16px}
 .dfw-settings .dfw-device+.dfw-device{border-top:1px solid var(--dfw-line)}
@@ -111,11 +105,17 @@ window.__ModuleLoader__.load({
   .dfw-settings .dfw-row,.dfw-settings .dfw-device{flex-direction:column;align-items:stretch;gap:10px}
   .dfw-settings .dfw-row-main,.dfw-settings .dfw-row-control{flex:0 0 auto}
   .dfw-settings .dfw-row-control,.dfw-settings .dfw-foot-actions{justify-content:flex-start}
-  .dfw-settings .dfw-pairing-body{grid-template-columns:minmax(0,1fr)}
-  .dfw-settings .dfw-qr{justify-self:center}
   .dfw-settings .dfw-device-actions{flex-wrap:wrap}
   .dfw-settings .dfw-device-edit{width:100%;flex-wrap:wrap}
   .dfw-settings .dfw-foot{flex-direction:column}
+}
+@container dsh-connect-settings (max-width:500px){
+  .dfw-settings .dfw-conn-bar{justify-content:flex-start}
+}
+@container dsh-connect-settings (max-width:460px){
+  .dfw-settings .dfw-pair-body{grid-template-columns:minmax(0,1fr)}
+  .dfw-settings .dfw-qr-slot{width:148px;height:148px;justify-self:center}
+  .dfw-settings .dfw-qr-slot{margin-top:4px}
 }
 .dfw-settings .dfw-section-copy{display:grid;gap:2px;min-width:0}
 .dfw-settings .dfw-section-desc{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
@@ -139,8 +139,10 @@ window.__ModuleLoader__.load({
 @media(prefers-reduced-motion:no-preference){
   .dfw-settings .dfw-button{transition:scale 140ms cubic-bezier(.2,.7,.25,1),background-color 140ms,color 140ms}
   .dfw-settings .dfw-button:active:not(:disabled){scale:.97;transition-duration:85ms}
-  .dfw-settings :is(.dfw-pairing,.dfw-device-edit,.dfw-setup-body){animation:dfw-enter 190ms cubic-bezier(.2,.7,.25,1)}
+  .dfw-settings :is(.dfw-device-edit,.dfw-setup-body,.dfw-adv-body){animation:dfw-enter 190ms cubic-bezier(.2,.7,.25,1)}
   @keyframes dfw-enter{from{opacity:.45;translate:0 4px}to{opacity:1;translate:0 0}}
+  .dfw-settings .dfw-qr-slot{animation:dfw-qr-in 190ms cubic-bezier(.2,.7,.25,1)}
+  @keyframes dfw-qr-in{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
 }
 `;
     function icon(name) {
@@ -179,10 +181,20 @@ window.__ModuleLoader__.load({
           const [flash, setFlash] = useState({}), [announcement, setAnnouncement] = useState('');
           const [issue, setIssue] = useState('');
           const [editing, setEditing] = useState(null), [revoking, setRevoking] = useState('');
-          const [pairingView, setPairingView] = useState('');
-          const [network, setNetwork] = useState('');
+          // The three routes stay visible; switching only changes which one the
+          // address bar, the status line and the QR code speak for.
+          const [mode, setMode] = useState('relay');
           const [linkMode, setLinkMode] = useState('permanent');
+          const [customDraft, setCustomDraft] = useState(''), [customEditing, setCustomEditing] = useState(false);
+          const [customSaved, setCustomSaved] = useState(null), [qrFailed, setQrFailed] = useState(false);
           const [mobilePlugins, setMobilePlugins] = useState(null), [pluginBusy, setPluginBusy] = useState('');
+          const reconcileCustomSave = value => setCustomSaved(previous => {
+            if (!previous) return null;
+            const confirmed = previous.origin
+              ? value.customSource === 'manual' && value.customOrigin === previous.origin
+              : value.customSource !== 'manual';
+            return confirmed ? null : previous;
+          });
           const active = useRef(false), pending = useRef(false), abort = useRef(null), timers = useRef(new Map());
           const devicesRef = useRef([]);
           const setTemporary = (key, text, { error = false, duration = 2200, announce = true } = {}) => {
@@ -203,6 +215,9 @@ window.__ModuleLoader__.load({
             const value = await request('/status', undefined, signal);
             if (!active.current || signal?.aborted) return value;
             setStatus(value);
+            // A saved custom entry is shown optimistically until the restarted
+            // gateway reports the same address back.
+            reconcileCustomSave(value);
             const versions = await request('/updates/status', undefined, signal);
             if (active.current && !signal?.aborted) setUpdate(versions);
             if (value.configured !== false) {
@@ -214,7 +229,13 @@ window.__ModuleLoader__.load({
           useEffect(() => {
             active.current = true; const controller = new AbortController(); abort.current = controller;
             if (local()) {
-              void refresh(controller.signal).catch(error => {
+              // A detected Tailscale address seeds the setup form, so an
+              // installation that is not configured yet starts from it.
+              void refresh(controller.signal).then(value => {
+                if (active.current && !controller.signal.aborted && value?.customOrigin) {
+                  setAddress(current => current || value.customOrigin);
+                }
+              }).catch(error => {
                 if (active.current && !controller.signal.aborted) setTemporary('status', error.message, { error: true, duration: 8000 });
               });
               void request('/plugins', undefined, controller.signal).then(value => {
@@ -232,9 +253,12 @@ window.__ModuleLoader__.load({
                 const changed = value.relayAvailable !== status.relayAvailable || value.relayBase !== status.relayBase ||
                   value.fixedOrigin !== status.fixedOrigin || value.lanOrigin !== status.lanOrigin ||
                   value.localNetwork !== status.localNetwork || value.remoteAvailable !== status.remoteAvailable
-                  || value.configured !== status.configured || value.gateway?.origin !== status.gateway?.origin;
+                  || value.configured !== status.configured || value.gateway?.origin !== status.gateway?.origin
+                  || value.customOrigin !== status.customOrigin || value.customSource !== status.customSource
+                  || value.customReady !== status.customReady || value.tailscaleOrigin !== status.tailscaleOrigin;
                 if (!changed) return;
                 setStatus(value);
+                reconcileCustomSave(value);
                 setPairing(null);
                 if (value.configured) {
                   const saved = await request('/devices', undefined, abort.current?.signal);
@@ -244,7 +268,8 @@ window.__ModuleLoader__.load({
             }, 5000);
             return () => clearInterval(timer);
           }, [status?.gateway?.origin, status?.relayAvailable, status?.relayBase, status?.fixedOrigin, status?.lanOrigin,
-            status?.remoteAvailable, status?.configured, status?.localNetwork]);
+            status?.remoteAvailable, status?.configured, status?.localNetwork, status?.customOrigin,
+            status?.customSource, status?.customReady, status?.tailscaleOrigin]);
           useEffect(() => {
             if (!['downloading', 'installing', 'restoring'].includes(update?.stage)) return;
             const timer = setInterval(() => { void request('/updates/status', undefined, abort.current?.signal).then(value => { if (active.current) setUpdate(value); }).catch(() => {}); }, 1500);
@@ -290,21 +315,25 @@ window.__ModuleLoader__.load({
           const copy = (value, key) => void navigator.clipboard.writeText(value)
             .then(() => { if (active.current) setTemporary(key, '已复制', { duration: 1600 }); })
             .catch(() => { if (active.current) setTemporary(key, '请手动复制', { error: true, duration: 2800 }); });
-          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, symbol, width, invisible } = {}) => {
+          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, symbol, width, invisible, compact = false } = {}) => {
             const style = {};
             if (width) style.minWidth = width + 'px';
             if (invisible) style.visibility = 'hidden';
             return h('button',
-            { type: 'button', className: 'dfw-button' + (primary ? ' dfw-button-primary' : '') + (danger || flashError(key) ? ' dfw-button-danger' : ''), disabled: disabled ?? busy !== '', onClick,
+            { type: 'button', className: 'dfw-button' + (primary ? ' dfw-button-primary' : '')
+                + (compact ? ' dfw-button-compact' : '') + (danger || flashError(key) ? ' dfw-button-danger' : ''), disabled: disabled ?? busy !== '', onClick,
               style: Object.keys(style).length ? style : undefined },
             symbol && icon(symbol), flashText(key, fallback));
           };
-          const openPairing = (mode, key, view) => void run(key, async signal => {
-            const value = await request('/pairing/open', { ttlMs: 600000, mode }, signal);
+          const openPairing = (target, key, view, { auto = false } = {}) => void run(key, async signal => {
+            const value = await request('/pairing/open', { ttlMs: 600000, mode: target }, signal);
             if (!active.current) return;
             if (typeof value.pairUrl !== 'string' || !value.qrSvg?.startsWith('<svg')) throw new Error('invalid pairing');
-            setPairing({ ...value, mode, view }); setPairingView(view); setNow(Date.now());
-          }, () => setTemporary(key, '生成失败，点此重试', { error: true, duration: 4000 }));
+            setPairing({ ...value, mode: target, view }); setQrFailed(false); setNow(Date.now());
+          }, () => {
+            if (auto) { setQrFailed(true); return; }
+            setTemporary(key, '生成失败，点此重试', { error: true, duration: 4000 });
+          });
           const saveRename = () => {
             const label = (editing?.name ?? '').trim();
             if (label.length < 1 || label.length > 64) { setTemporary('rename-save', '名称需 1–64 字', { error: true, duration: 3200 }); return; }
@@ -328,21 +357,75 @@ window.__ModuleLoader__.load({
           };
           const remaining = pairing ? Math.max(0, Math.ceil((pairing.expiresAt - now) / 1000)) : 0;
           const configured = status?.configured !== false;
-          const publicOrigin = status?.gateway?.origin;
-          const lanOrigin = status?.lanOrigin;
-          const fixedOrigin = status?.fixedOrigin ?? (publicOrigin !== status?.relayOrigin ? publicOrigin : '');
-          const networks = [
-            status?.relayAvailable && { mode: 'relay', label: '公网中继', origin: status.relayBase || status.relayOrigin },
-            status?.localNetwork && { mode: 'lan', label: '同一网络', origin: lanOrigin },
-            fixedOrigin && status?.remoteAvailable !== false && { mode: 'remote', label: '固定 HTTPS 地址', origin: fixedOrigin },
-          ].filter(Boolean);
-          const selected = networks.find(item => item.mode === network) || networks[0];
-          const permanentOrigin = selected?.origin || publicOrigin || lanOrigin;
-          const shownLink = linkMode === 'permanent'
-            ? (pairingView === 'qr' && remaining ? pairing.pairUrl : permanentOrigin + '/')
-            : (pairingView === 'link' && remaining ? pairing.pairUrl : '');
-          const sameNetwork = status?.localNetwork === true;
-          const differentNetwork = status?.relayAvailable || fixedOrigin && status?.remoteAvailable !== false;
+          const lanOrigin = status?.lanOrigin || '';
+          const lanReady = Boolean(status?.localNetwork && lanOrigin);
+          const relayOrigin = status?.relayBase || status?.relayOrigin || '';
+          const relayReady = Boolean(status?.relayAvailable && relayOrigin);
+          const customOrigin = customSaved ? customSaved.origin : (status?.customOrigin || '');
+          const customSource = customSaved ? customSaved.source : (status?.customSource || '');
+          const customReady = Boolean(customOrigin) && (customSaved ? true : Boolean(status?.customReady));
+          // All three routes keep their slot, ready or not: hiding the missing
+          // ones made the page look broken instead of telling what is missing.
+          const routes = {
+            relay: { key: 'relay', label: '公网中继', origin: relayReady ? relayOrigin : '', ready: relayReady,
+              state: '跨网络可用 · 经由公网中继', pending: '正在连接公网中继…', retry: '重试' },
+            lan: { key: 'lan', label: '局域网', origin: lanReady ? lanOrigin : '', ready: lanReady,
+              state: '同一 Wi-Fi 直连 · 延迟最低', pending: '未检测到可用局域网地址', retry: '重新检测' },
+            custom: { key: 'custom', label: '自定义入口', origin: customOrigin, ready: customReady,
+              state: customSource === 'tailscale' ? '已识别 Tailscale 入口' : '自定义 HTTPS 入口',
+              pending: '未配置固定 HTTPS 入口', retry: '重试' },
+          };
+          const selected = routes[mode] || routes.relay;
+          const editingEntry = mode === 'custom' && linkMode === 'permanent' && (customEditing || !customOrigin);
+          // An empty draft over an existing entry is a clear, not a mistake: the
+          // primary button says so and sends an empty origin.
+          const clearing = editingEntry && !customDraft.trim() && Boolean(customOrigin);
+          const permanentLink = selected.ready && selected.origin
+            ? (selected.origin.endsWith('/') ? selected.origin : selected.origin + '/') : '';
+          const temporaryLink = pairing?.view === 'link' && pairing.mode === selected.key && remaining > 0 ? pairing.pairUrl : '';
+          const shownLink = linkMode === 'permanent' ? permanentLink : temporaryLink;
+          const qrVisible = linkMode === 'permanent'
+            ? Boolean(selected.ready && pairing?.view === 'qr' && pairing.mode === selected.key)
+            : Boolean(pairing?.view === 'link' && pairing.mode === selected.key);
+          const qrExpired = qrVisible && remaining === 0;
+          const clock = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
+          const guidance = '首次连接请扫码，已配对设备可直接访问';
+          const savedNote = flashText('custom-save', '');
+          const hint = linkMode === 'temporary'
+            ? (pairing?.view === 'link' ? (remaining > 0 ? `一次性链接 · 剩余 ${clock}` : '已过期，请重新生成') : '一次性分享链接，生成后 10 分钟内有效')
+            : mode === 'custom'
+              ? (savedNote || (editingEntry ? '输入本机 Tailscale 或任意 HTTPS 入口'
+                : selected.ready ? selected.state : selected.state + ' · 暂不可用'))
+              : selected.ready ? selected.state + ' · ' + guidance : selected.pending;
+          const hintTone = mode === 'custom' && flashError('custom-save') ? 'warn'
+            : linkMode === 'temporary' && pairing?.view === 'link' && remaining > 0 && remaining <= 30 ? 'warn' : undefined;
+          const choose = next => { if (next === mode) return; setMode(next); setPairing(null); setQrFailed(false); setCustomEditing(false); };
+          const chooseLink = next => { if (next === linkMode) return; setLinkMode(next); setPairing(null); setQrFailed(false); };
+          const refreshCode = () => linkMode === 'temporary'
+            ? openPairing(selected.key, 'pair-qr', 'link') : openPairing(selected.key, 'pair-qr', 'qr');
+          // Opening the page is enough to scan: the permanent QR is generated for
+          // whichever ready route is selected, without a click.
+          useEffect(() => {
+            if (!local() || !status || status.configured === false) return;
+            if (linkMode !== 'permanent' || editingEntry) return;
+            if (!selected.ready || !selected.origin) return;
+            if (pairing?.view === 'qr' && pairing.mode === selected.key) return;
+            if (busy === 'pair-qr') return;
+            void openPairing(selected.key, 'pair-qr', 'qr', { auto: true });
+          }, [status?.configured, status?.lanOrigin, status?.localNetwork, status?.relayBase, status?.relayAvailable,
+            status?.customOrigin, status?.customReady, mode, linkMode, customEditing]);
+          const saveCustom = draft => {
+            const value = String(draft || '').trim();
+            if (value && !value.toLowerCase().startsWith('https://') && !value.toLowerCase().startsWith('http://')) { setTemporary('custom-save', '请填写 HTTPS 地址', { error: true, duration: 3200 }); return; }
+            void run('custom-save', async signal => {
+              const saved = await request('/custom-origin', { origin: value }, signal);
+              if (!active.current) return;
+              setCustomSaved({ origin: typeof saved?.origin === 'string' ? saved.origin : value, source: value ? 'manual' : '' });
+              setCustomEditing(false); setPairing(null); setQrFailed(false);
+              setTemporary('custom-save', value ? '入口已保存' : '入口已清空', { duration: 2200 });
+              await refresh(signal);
+            }, () => setTemporary('custom-save', '保存失败，重试', { error: true, duration: 4000 }));
+          };
           const togglePlugin = async plugin => {
             if (!mobilePlugins || pluginBusy) return;
             const disabled = mobilePlugins.disabled.includes(plugin.id)
@@ -366,137 +449,153 @@ window.__ModuleLoader__.load({
               await refresh(signal);
             }, () => setTemporary('configuration', '保存失败，重试', { error: true, duration: 4000 })),
             { primary: true, width: 112, disabled: busy !== '' || !address.trim() || !status.editable })));
-          const pluginSection = mobilePlugins && h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-mobile-plugins-title' },
-            h('div', { className: 'dfw-section-head' },
-              h('div', { className: 'dfw-section-copy' },
-                h('div', { className: 'dfw-section-title' },
-                  h('h4', { id: 'dfw-mobile-plugins-title' }, '手机端插件'),
-                  flashText('plugins') && h('span', { className: 'dfw-saved', 'data-error': flashError('plugins') }, flashText('plugins', ''))),
-                h('p', { className: 'dfw-section-desc' }, '关闭后手机端不加载这个插件，电脑端照常运行。')),
-              h('span', { className: 'dfw-count' }, mobilePlugins.disabled.length
-                ? mobilePlugins.plugins.length + ' 个 · ' + mobilePlugins.disabled.length + ' 个已关闭'
-                : '共 ' + mobilePlugins.plugins.length + ' 个')),
-            h('ul', { className: 'dfw-plugin-grid' }, mobilePlugins.plugins.map(plugin => {
-              const enabled = !mobilePlugins.disabled.includes(plugin.id), label = pluginLabel(plugin.id);
-              return h('li', { key: plugin.id }, h('button', { type: 'button', role: 'switch', 'aria-checked': enabled,
-                'aria-label': label + '在手机端加载', title: plugin.id, disabled: pluginBusy !== '',
-                className: 'dfw-plugin-tile' + (enabled ? '' : ' is-off'), onClick: () => void togglePlugin(plugin) },
-              h('span', { className: 'dfw-plugin-name' }, label),
-              h('span', { className: 'dfw-switch' + (enabled ? ' is-on' : ''), 'aria-hidden': true }),
-              h('span', { className: 'dfw-sr' }, enabled ? '已开启' : '已关闭')));
-            })));
+          // The segments carry no captions: `role="tablist"` plus the label says
+          // what each row switches, and the card stays two rows tall.
+          const segment = (name, items, current, onPick) => h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': name },
+            items.map(([key, label]) => h('button', { key, type: 'button', role: 'tab', 'aria-selected': current === key,
+              className: 'dfw-seg-item' + (current === key ? ' is-active' : ''), disabled: busy !== '', onClick: () => onPick(key) }, label)));
+          const addressRow = () => {
+            const value = editingEntry ? customDraft : shownLink;
+            const placeholder = editingEntry ? 'https://your-host.ts.net'
+              : linkMode === 'temporary' ? '生成后显示一次性链接' : selected.ready ? '' : selected.pending;
+            return h('div', { className: 'dfw-addr-row' },
+              h('input', { className: 'dfw-link', type: editingEntry ? 'url' : 'text', value, readOnly: !editingEntry,
+                placeholder, 'aria-label': editingEntry ? '自定义入口地址' : linkMode === 'temporary' ? '临时链接' : '入口地址',
+                spellCheck: false, autoComplete: 'url',
+                onChange: editingEntry ? event => setCustomDraft(event.target.value) : undefined,
+                onKeyDown: editingEntry ? event => {
+                  if (event.key === 'Enter') saveCustom(customDraft);
+                  else if (event.key === 'Escape') { setCustomEditing(false); setCustomDraft(''); }
+                } : undefined }),
+              !editingEntry && action('entry', '复制', () => copy(shownLink, 'entry'), { symbol: 'copy', width: 74, disabled: !shownLink }),
+              !editingEntry && mode === 'custom' && action('custom-edit', '编辑', () => { setCustomDraft(customOrigin); setCustomEditing(true); }, { compact: true }),
+              editingEntry && h('button', { type: 'button', className: 'dfw-button dfw-button-primary dfw-button-compact',
+                disabled: busy !== '' || (!customDraft.trim() && !customOrigin), onClick: () => saveCustom(customDraft) },
+              clearing ? '清空' : '保存'),
+              editingEntry && customOrigin && action('custom-cancel', '取消', () => { setCustomEditing(false); setCustomDraft(''); }, { compact: true }));
+          };
+          const panelActions = () => {
+            if (linkMode === 'temporary') return [action('pair-link',
+              busy === 'pair-link' ? '生成中…' : pairing?.view === 'link' && remaining > 0 ? '重新生成' : '生成临时链接',
+              () => openPairing(selected.key, 'pair-link', 'link'), { primary: true, symbol: 'link', width: 108, disabled: busy !== '' || !selected.ready })];
+            if (editingEntry) return [];
+            if (!selected.ready) return [action('route', busy === 'route' ? '检测中…' : selected.retry, () => void run('route',
+              signal => refresh(signal), () => setTemporary('route', '读取失败，重试', { error: true, duration: 4000 })),
+            { symbol: 'refresh', width: 96 })];
+            if (qrVisible && !qrFailed) return [action('pair-qr', busy === 'pair-qr' ? '刷新中…' : '刷新二维码',
+              () => openPairing(selected.key, 'pair-qr', 'qr'), { symbol: 'qr', width: 108 })];
+            return [action('pair-qr', busy === 'pair-qr' ? '生成中…' : '生成二维码',
+              () => openPairing(selected.key, 'pair-qr', 'qr'), { primary: true, symbol: 'qr', width: 108 })];
+          };
+          const advanced = () => mobilePlugins && h('details', { className: 'dfw-card dfw-adv-card' },
+            h('summary', { className: 'dfw-adv-summary' },
+              h('span', { className: 'dfw-adv-title' }, '高级'),
+              h('span', { className: 'dfw-adv-sub' }, mobilePlugins.disabled.length
+                ? '手机端插件 · ' + mobilePlugins.disabled.length + '/' + mobilePlugins.plugins.length + ' 已关闭'
+                : '手机端插件 · 共 ' + mobilePlugins.plugins.length + ' 个'),
+              h('svg', { className: 'dfw-adv-chevron', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+                strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: 'M9 6l6 6-6 6' }))),
+            h('div', { className: 'dfw-adv-body' },
+              h('p', { className: 'dfw-adv-note' }, '关闭后仅手机端不加载，电脑端照常运行。'),
+              flashText('plugins') ? h('span', { className: 'dfw-saved', 'data-error': flashError('plugins') }, flashText('plugins', '')) : null,
+              h('ul', { className: 'dfw-plugin-grid' }, mobilePlugins.plugins.map(plugin => {
+                const enabled = !mobilePlugins.disabled.includes(plugin.id), label = pluginLabel(plugin.id);
+                return h('li', { key: plugin.id }, h('button', { type: 'button', role: 'switch', 'aria-checked': enabled,
+                  'aria-label': label + '在手机端加载', title: plugin.id, disabled: pluginBusy !== '',
+                  className: 'dfw-plugin-tile' + (enabled ? '' : ' is-off'), onClick: () => void togglePlugin(plugin) },
+                h('span', { className: 'dfw-plugin-name' }, label),
+                h('span', { className: 'dfw-switch' + (enabled ? ' is-on' : ''), 'aria-hidden': true }),
+                h('span', { className: 'dfw-sr' }, enabled ? '已开启' : '已关闭')));
+              }))));
           const updateNotice = issue || (update?.available || ['downloading', 'installing', 'restoring'].includes(update?.stage)
             ? update?.message || '' : '');
+          const qrBlock = () => qrVisible ? h('div', { className: 'dfw-qr-slot' + (qrExpired ? ' is-expired' : ''), role: 'img',
+            'aria-label': qrExpired ? '二维码已过期' : '配对二维码' },
+          h('div', { className: 'dfw-qr-code', dangerouslySetInnerHTML: { __html: pairing.qrSvg } }),
+          qrExpired ? h('button', { type: 'button', className: 'dfw-qr-refresh', onClick: refreshCode }, '刷新二维码') : null) : null;
+          const connectionBlock = () => h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-connection-title' },
+            h('div', { className: 'dfw-section-head' },
+              h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-connection-title' }, '连接与访问'))),
+            h('div', { className: 'dfw-card dfw-conn' },
+              h('div', { className: 'dfw-conn-bar' },
+                segment('连接方式', [['relay', '公网中继'], ['lan', '局域网'], ['custom', '自定义入口']], mode, choose),
+                segment('链接类型', [['permanent', '永久'], ['temporary', '临时']], linkMode, chooseLink)),
+              h('div', { className: 'dfw-pair-body' + (qrVisible ? '' : ' is-single') },
+                h('div', { className: 'dfw-pair-main' },
+                  addressRow(),
+                  h('div', { className: 'dfw-hint-line', 'data-tone': hintTone }, hint),
+                  panelActions().length ? h('div', { className: 'dfw-panel-actions' }, panelActions()) : null),
+                qrBlock())));
+          const devicesBlock = () => h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-devices-title' },
+            h('div', { className: 'dfw-section-head' },
+              h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-devices-title' }, '已配对设备'),
+                h('span', { className: 'dfw-count' }, devices.length ? `${devices.length} 台` : '暂无')),
+              action('devices', flashText('devices', '刷新'), () => void run('devices', async signal => {
+                await refresh(signal);
+                if (active.current) setTemporary('devices', '已刷新', { duration: 1600 });
+              }, () => setTemporary('devices', '刷新失败，重试', { error: true, duration: 4000 })),
+              { symbol: 'refresh', width: 136, disabled: busy !== '' })),
+            h('div', { className: 'dfw-card' },
+              !devices.length ? h('p', { className: 'dfw-empty' }, '暂无已配对设备，扫码或打开链接后自动加入。')
+              : h('ul', { className: 'dfw-device-list' }, devices.map(device => h('li', { className: 'dfw-device', key: device.id },
+                h('div', { className: 'dfw-device-info' },
+                  editing?.id === device.id
+                    ? h('div', { className: 'dfw-device-edit' },
+                      h('input', { value: editing.name, maxLength: 64, 'aria-label': '设备名称', autoFocus: true,
+                        onChange: event => setEditing(current => current && current.id === device.id ? { ...current, name: event.target.value } : current),
+                        onKeyDown: event => { if (event.key === 'Enter') saveRename(); else if (event.key === 'Escape') setEditing(null); } }),
+                      action('rename-save', '保存', saveRename, { primary: true, disabled: busy !== '' }),
+                      action('rename-cancel', '取消', () => setEditing(null), { disabled: busy !== '' }))
+                    : h('div', { className: 'dfw-device-name' }, device.label),
+                  h('div', { className: 'dfw-device-meta' }, `授权至 ${new Date(device.expiresAt).toLocaleDateString()} · 最近使用 ${new Date(device.lastSeenAt).toLocaleDateString()}`)),
+                h('div', { className: 'dfw-device-actions' },
+                  action('rename:' + device.id, '重命名', () => setEditing({ id: device.id, name: device.label }),
+                    { disabled: busy !== '', width: 84, invisible: editing?.id === device.id }),
+                  action('revoke:' + device.id, revoking === device.id ? '确认撤销' : '撤销授权', () => revoke(device),
+                    { danger: revoking === device.id, disabled: busy !== '', width: 88 })))))));
+          const footBlock = () => h('div', { className: 'dfw-foot' },
+            updateNotice && h('div', { className: 'dfw-foot-info' },
+              h('div', { className: 'dfw-foot-note', role: 'status', 'aria-live': 'polite' }, updateNotice)),
+            local() && h('div', { className: 'dfw-foot-actions' },
+              action('updates', busy === 'updates' ? '正在检查…' : '检查更新', () => void run('updates', async signal => {
+                const value = await request('/updates/check', {}, signal);
+                if (!active.current) return;
+                setUpdate(value);
+                setTemporary('updates', '已检查', { duration: 1600 });
+              }, () => setTemporary('updates', '检查失败，重试', { error: true, duration: 4000 })),
+              { symbol: 'refresh', width: 136, disabled: busy !== '' || ['downloading', 'installing', 'restoring'].includes(update?.stage) }),
+              update?.available && update.canUpdate && action('apply', '更新到 ' + update.latest, () => void run('apply', async signal => {
+                const value = await request('/updates/apply', { version: update.latest }, signal);
+                if (active.current) setUpdate(value);
+              }, () => setTemporary('apply', '更新失败，重试', { error: true, duration: 4000 })),
+              { primary: true, disabled: busy !== '' || update.stage !== 'available' }),
+              h('a', { className: 'dfw-button', href: 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest',
+                target: '_blank', rel: 'noopener noreferrer' }, '发布记录')));
+          const liveBlock = () => h('div', { className: 'dfw-sr', role: 'status', 'aria-live': 'polite' }, announcement);
           return h('section', { className: 'dfw-settings', 'aria-label': 'DSH Connect' },
             h('style', null, STYLE),
             h('header', { className: 'dfw-head' },
               h('div', { className: 'dfw-brand' },
-                h('span', { className: 'dfw-brand-mark', 'aria-hidden': true, dangerouslySetInnerHTML: { __html: window.__DSH_CONNECT_BRAND__ || BRAND_SVG } }),
+                h('span', { className: 'dfw-brand-mark', 'aria-hidden': true,
+                  dangerouslySetInnerHTML: { __html: window.__DSH_CONNECT_BRAND__ || BRAND_SVG } }),
                 h('div', { className: 'dfw-brand-copy' },
                   h('h3', null, 'DSH Connect'),
-                  h('p', { className: 'dfw-brand-sub' }, '在手机浏览器里打开这台电脑上的 DSH。'))),
+                  h('p', { className: 'dfw-brand-sub' }, '在手机上连接这台电脑的 DSH'))),
               status?.version && h('span', { className: 'dfw-version' }, 'v' + status.version)),
             !local() ? h('div', { className: 'dfw-card' }, h('p', { className: 'dfw-empty' }, '请在运行 DSH 的电脑上打开此设置页，生成配对链接和管理设备。'))
             : !status ? h('div', { className: 'dfw-loading' },
               h('div', null, flashText('status', '正在读取连接状态…')),
-              flashError('status') && action('status', '重新读取', () => void run('status', signal => refresh(signal), () => setTemporary('status', '读取失败，重试', { error: true, duration: 5000 })), { symbol: 'refresh' }))
+              flashError('status') && action('status', '重新读取', () => void run('status', signal => refresh(signal),
+                () => setTemporary('status', '读取失败，重试', { error: true, duration: 5000 })), { symbol: 'refresh' }))
             : !configured ? h('div', { className: 'dfw-card' }, h('div', { className: 'dfw-setup' },
               h('div', { className: 'dfw-setup-title' }, '连接这台电脑'),
-              h('p', { className: 'dfw-note', style: { marginTop: 6 } }, status.error || status.message)),
-              h('details', { className: 'dfw-setup dfw-advanced' }, h('summary', null, '使用已有 HTTPS 地址'), addressForm()))
-            : h('div', null,
-              h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-connection-title' },
-                h('div', { className: 'dfw-section-head' },
-                  h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-connection-title' }, '连接与访问')),
-                  h('span', { className: 'dfw-state' }, sameNetwork || differentNetwork ? '可配对' : '正在连接')),
-                h('div', { className: 'dfw-stack' },
-                  permanentOrigin && h('div', { className: 'dfw-card dfw-panel dfw-pair-layout' },
-                    h('div',{className:'dfw-pair-form'},h('div', { className: 'dfw-controls' },
-                      h('div', { className: 'dfw-control' }, h('span',{className:'dfw-label'},'连接方式'),
-                        networks.length < 2 ? h('span',null,selected?.label || '固定 HTTPS 地址')
-                          : h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': '连接方式' },
-                            networks.map(item => h('button', {
-                              key: item.mode, type: 'button', role: 'tab',
-                              'aria-selected': selected.mode === item.mode,
-                              className: 'dfw-seg-item' + (selected.mode === item.mode ? ' is-active' : ''),
-                              disabled: busy !== '',
-                              onClick: () => { setNetwork(item.mode); setPairing(null); setPairingView(''); }
-                            }, item.label)))),
-                      h('div',{className:'dfw-control'}, h('span',{className:'dfw-label'},'链接类型'),
-                    h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': '链接类型' },
-                      h('button', { type: 'button', role: 'tab', 'aria-selected': linkMode === 'permanent', className: 'dfw-seg-item' + (linkMode === 'permanent' ? ' is-active' : ''),
-                        onClick: () => { setLinkMode('permanent'); setPairing(null); setPairingView(''); } }, '永久链接'),
-                      h('button', { type: 'button', role: 'tab', 'aria-selected': linkMode === 'temporary', className: 'dfw-seg-item' + (linkMode === 'temporary' ? ' is-active' : ''),
-                        onClick: () => { setLinkMode('temporary'); setPairing(null); setPairingView(''); } }, '临时链接')))),
-                    h('div', { className: 'dfw-panel-desc' }, linkMode === 'permanent'
-                      ? '首次连接请生成二维码，用手机扫码配对。已配对设备可通过永久链接访问。'
-                      : '临时分享用。生成后 10 分钟内有效，只能用一次。'),
-                    // The phone has to reach this exact address, so the route's
-                    // promise and its address stay in one line next to the link.
-                    selected?.origin && h('div', { className: 'dfw-panel-route' },
-                      h('span', null, selected.mode === 'lan' ? '手机连接同一个 Wi-Fi，打开'
-                        : selected.mode === 'relay' ? '跨网络可用，经由中继'
-                        : '经由固定 HTTPS 地址'),
-                      h('code', null, selected.origin)),
-                    h('div', { className: 'dfw-panel-body' },
-                      linkMode === 'temporary' && pairingView === 'link' && pairing && h('div', { className: 'dfw-pairing-state', 'data-expired': remaining === 0 }, remaining
-                        ? `剩余 ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')} · 仅能用一次`
-                        : '已过期，请重新生成。'),
-                      h('input', { className: 'dfw-link', readOnly: true,
-                        'aria-label': linkMode === 'permanent' ? '永久链接' : '临时链接',
-                        value: shownLink,
-                        placeholder: linkMode === 'temporary' ? '点「生成链接」后显示' : '' }),
-                      h('div', { className: 'dfw-panel-actions' },
-                        linkMode === 'permanent'
-                          ? [action('entry', '复制链接', () => copy(shownLink, 'entry'), { symbol: 'copy', width: 108, disabled: false }),
-                             action('pair-qr', busy === 'pair-qr' ? '生成中…' : pairingView === 'qr' && remaining ? '收起' : '生成二维码', () => {
-                               if (pairingView === 'qr' && remaining) { setPairing(null); setPairingView(''); return; }
-                               openPairing(selected?.mode || 'remote', 'pair-qr', 'qr');
-                             }, { symbol: 'qr', width: 116 })]
-                          : [action('pair-link', busy === 'pair-link' ? '生成中…' : pairingView === 'link' ? '重新生成' : '生成链接',
-                               () => openPairing(selected?.mode || 'remote', 'pair-link', 'link'), { primary: true, symbol: 'link', width: 96 }),
-                             pairingView === 'link' && pairing && action('pair-copy', '复制链接', () => copy(shownLink, 'pair-copy'), { disabled: !remaining, symbol: 'copy', width: 108 })].filter(Boolean)))),
-                    remaining && pairing?.qrSvg ? h('div', {className:'dfw-qr-slot has-code',role:'img','aria-label':'配对二维码',dangerouslySetInnerHTML:{__html:pairing.qrSvg}})
-                      : h('div',{className:'dfw-qr-slot',role:'img','aria-label':pairing?'二维码已过期':'等待生成二维码'},icon('qr'))),
-                  !publicOrigin && h('details', { className: 'dfw-setup dfw-advanced' }, h('summary', null, '使用已有 HTTPS 地址'), addressForm()))),
-              h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-devices-title' },
-                h('div', { className: 'dfw-section-head' },
-                  h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-devices-title' }, '已配对设备'), h('span', { className: 'dfw-count' }, devices.length ? `${devices.length} 台` : '暂无')),
-                  action('devices', '刷新', () => void run('devices', async signal => { await refresh(signal); if (active.current) setTemporary('devices', '已刷新', { duration: 1600 }); }, () => setTemporary('devices', '刷新失败，重试', { error: true, duration: 4000 })), { symbol: 'refresh', width: 136, disabled: busy !== '' })),
-                h('div', { className: 'dfw-card' },
-                  !devices.length ? h('p', { className: 'dfw-empty' }, '还没有配对设备。手机扫码或打开配对链接后，设备会自动出现在这里。')
-                  : h('ul', { className: 'dfw-device-list' }, devices.map(device => h('li', { className: 'dfw-device', key: device.id },
-                    h('div', { className: 'dfw-device-info' },
-                      editing?.id === device.id
-                        ? h('div', { className: 'dfw-device-edit' },
-                          h('input', { value: editing.name, maxLength: 64, 'aria-label': '设备名称', autoFocus: true,
-                            onChange: event => setEditing(current => current && current.id === device.id ? { ...current, name: event.target.value } : current),
-                            onKeyDown: event => { if (event.key === 'Enter') saveRename(); else if (event.key === 'Escape') setEditing(null); } }),
-                          action('rename-save', '保存', saveRename, { primary: true, disabled: busy !== '' }),
-                          action('rename-cancel', '取消', () => setEditing(null), { disabled: busy !== '' }))
-                        : h('div', { className: 'dfw-device-name' }, device.label),
-                      h('div', { className: 'dfw-device-meta' }, `授权至 ${new Date(device.expiresAt).toLocaleDateString()} · 最近使用 ${new Date(device.lastSeenAt).toLocaleDateString()}`)),
-                    h('div', { className: 'dfw-device-actions' },
-                      action('rename:' + device.id, '重命名', () => setEditing({ id: device.id, name: device.label }), { disabled: busy !== '', width: 84, invisible: editing?.id === device.id }),
-                      action('revoke:' + device.id, revoking === device.id ? '确认撤销' : '撤销授权', () => revoke(device), { danger: revoking === device.id, disabled: busy !== '', width: 88 })))))))),
-            pluginSection,
-            h('div', { className: 'dfw-foot' },
-                updateNotice && h('div', { className: 'dfw-foot-info' },
-                  h('div', { className: 'dfw-foot-note', role: 'status', 'aria-live': 'polite' }, updateNotice)),
-                local() && h('div', { className: 'dfw-foot-actions' },
-                  action('updates', busy === 'updates' ? '正在检查…' : '检查更新', () => void run('updates', async signal => {
-                    const value = await request('/updates/check', {}, signal);
-                    if (!active.current) return;
-                    setUpdate(value);
-                    setTemporary('updates', '已检查', { duration: 1600 });
-                  }, () => setTemporary('updates', '检查失败，重试', { error: true, duration: 4000 })), { symbol: 'refresh', width: 136, disabled: busy !== '' || ['downloading', 'installing', 'restoring'].includes(update?.stage) }),
-                  update?.available && update.canUpdate && action('apply', '更新到 ' + update.latest, () => void run('apply', async signal => {
-                    const value = await request('/updates/apply', { version: update.latest }, signal);
-                    if (active.current) setUpdate(value);
-                  }, () => setTemporary('apply', '更新失败，重试', { error: true, duration: 4000 })), { primary: true, disabled: busy !== '' || update.stage !== 'available' }),
-                  h('a', { className: 'dfw-button', href: 'https://github.com/LUMIAO9527/DSH-Connect/releases/latest', target: '_blank', rel: 'noopener noreferrer' }, '发布记录'))),
-              h('div', { className: 'dfw-sr', role: 'status', 'aria-live': 'polite' }, announcement));
+              h('p', { className: 'dfw-adv-note', style: { marginTop: 6 } }, status.error || status.message),
+              h('details', { className: 'dfw-setup dfw-advanced' }, h('summary', null, '使用已有 HTTPS 地址'), addressForm())))
+            : h('div', null, connectionBlock(), devicesBlock(), advanced()),
+            footBlock(),
+            liveBlock());
         }
+
     /* settings-icon:start */
     function installSettingsIcon(ctx) {
       if (typeof document === 'undefined' || typeof MutationObserver === 'undefined' || !ctx.effect) return;

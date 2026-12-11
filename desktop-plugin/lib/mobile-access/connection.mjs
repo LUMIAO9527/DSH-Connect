@@ -580,10 +580,16 @@ function diagnosticSink(stateFile) {
 }
 
 export class DSHConnectGateway {
-  constructor(input, { authenticatedUrl, store, now, remoteReady = () => true, relayReady = () => false, configurationEditable = () => false } = {}) {
+  constructor(input, { authenticatedUrl, store, now, remoteReady = () => true, relayReady = () => false,
+    configurationEditable = () => false, detectedOrigin = () => '' } = {}) {
     this.config = gatewayConfig(input); this.authenticatedUrl = authenticatedUrl;
     this.remoteReady = remoteReady;
     this.relayReady = relayReady;
+    // A Tailscale Serve/Funnel name detected on this machine is a third route:
+    // the tailnet edge terminates TLS and forwards to one loopback port, so the
+    // gateway only has to trust that public host on a loopback listener.
+    this.detectedOrigin = detectedOrigin;
+    this.detectedServer = undefined; this.detectedOriginLive = ''; this.detectedRefreshing = undefined; this.detectedRetryAt = 0;
     this.configurationEditable = configurationEditable;
     this.access = new AccessController(store ?? new JsonDeviceStore(this.config.stateFile, this.config.maxDevices), {
       ...this.config, rateLimitWindowMs: 60000, maxPairingAttempts: 8, maxRateLimitKeys: 256,
@@ -609,6 +615,42 @@ export class DSHConnectGateway {
 
   address() { return { host: this.config.listenHost, port: this.server?.address()?.port ?? this.config.listenPort, origin: this.config.publicOrigin }; }
 
+  // The custom entry is one HTTPS address the phone can always open. A saved
+  // `publicOrigin` wins; otherwise a Tailscale Serve/Funnel name found on this
+  // machine is offered as the recommended entry, marked with its source so the
+  // page can say where the address came from.
+  customEntry() {
+    const manual = this.config.publicOrigin && this.config.publicOrigin !== this.config.relayOrigin
+      ? this.config.publicOrigin : '';
+    if (manual) return { origin: manual, source: 'manual', ready: Boolean(this.remoteReady()) };
+    const detected = this.detectedOrigin?.() ?? '';
+    if (!detected) return { origin: '', source: '', ready: false };
+    return { origin: detected, source: 'tailscale', ready: this.detectedOriginLive === detected && Boolean(this.detectedServer) };
+  }
+
+  // Serve the detected tailnet name only while nothing else owns the loopback
+  // port. A saved public origin or a relay edge already owns it and keeps its
+  // own trust policy; the detection then stays a recommendation.
+  refreshDetectedOrigin() {
+    if (this.detectedRefreshing) return this.detectedRefreshing;
+    const origin = this.detectedOrigin?.() ?? '';
+    if (!this.ready || this.closing) return Promise.resolve('');
+    if (origin === this.detectedOriginLive && (origin || !this.detectedServer)) return Promise.resolve(origin);
+    this.detectedRefreshing = (async () => {
+      const previous = this.detectedServer;
+      this.detectedServer = undefined; this.detectedOriginLive = '';
+      await this.stopListener(previous);
+      if (!origin || this.closing || this.config.publicOrigin === origin || this.config.publicOrigin) return '';
+      if (Date.now() < this.detectedRetryAt) return '';
+      try {
+        this.detectedServer = await this.listen(this.config.listenHost, new URL(origin), ['127.0.0.0/8', '::1/128'], undefined, this.config.listenPort, true);
+        this.detectedOriginLive = origin;
+        return origin;
+      } catch { this.detectedRetryAt = Date.now() + 60000; return ''; }
+    })().finally(() => { this.detectedRefreshing = undefined; });
+    return this.detectedRefreshing;
+  }
+
   connectionState(authorization) {
     return { protocolVersion: CONNECTION_PROTOCOL_VERSION, pluginVersion: VERSION,
       hostId: this.access.hostId, connectorInstanceId: this.connectorInstanceId,
@@ -626,6 +668,9 @@ export class DSHConnectGateway {
     if (this.config.publicOrigin && this.config.publicOrigin !== this.config.relayOrigin && this.remoteReady()) {
       const base = new URL(this.config.publicOrigin);
       if (base.protocol === 'https:') routes.push({ kind: base.hostname.endsWith('.ts.net') ? 'tailscale' : 'https', base: base.origin });
+    } else {
+      const custom = this.customEntry();
+      if (custom.ready && custom.source === 'tailscale') routes.push({ kind: 'tailscale', base: custom.origin });
     }
     if (relay && this.relayReady()) routes.push({ kind: 'relay', base: relay });
     return routes;
@@ -669,6 +714,9 @@ export class DSHConnectGateway {
         catch (error) { if (!this.server) throw error; }
       }
       this.ready = true;
+      // Detection runs in the background; when it lands, the tailnet name gets
+      // its own loopback listener so a phone can pair against it immediately.
+      void this.refreshDetectedOrigin().catch(() => {});
     } catch (error) { await this.close(); throw error; }
   }
 
@@ -695,7 +743,7 @@ export class DSHConnectGateway {
     await stopped;
   }
 
-  async listen(host, origin, cidrs, tls, port = this.config.listenPort) {
+  async listen(host, origin, cidrs, tls, port = this.config.listenPort, secure = this.config.secure) {
     const subnet = cidrs.map(parseCidr);
     let policy;
     const request = (req, res) => this.handle(req, res, policy, origin.origin, tls ? 'lan' : undefined)
@@ -740,7 +788,7 @@ export class DSHConnectGateway {
       server.listen(port, host, () => {
         server.off('error', reject);
         if (origin.port === '0') origin.port = String(server.address().port);
-        policy = new RequestTrustPolicy([parseAuthority(origin.host)], Number(origin.port || (this.config.secure ? 443 : 80)), subnet, this.config.secure);
+        policy = new RequestTrustPolicy([parseAuthority(origin.host)], Number(origin.port || (secure ? 443 : 80)), subnet, secure);
         done();
       });
     }).catch(error => { this.listeners.delete(server); throw error; });
@@ -1123,10 +1171,16 @@ export class DSHConnectGateway {
         const target = parseRequestTarget(req.url); if (target.search) throw new HttpError(400, 'bad_request');
         const route = target.decodedPathname.slice(prefix.length);
         if (req.method === 'GET' && route === '/status') {
-          sendJson(res, 200, { configured: Boolean(this.config.publicOrigin || this.lanOrigin),
+          // Reading the page is the only thing that needs a fresh answer, and it
+          // is debounced inside the detection, so the probe stays cheap.
+          void this.refreshDetectedOrigin().catch(() => {});
+          const custom = this.customEntry();
+          sendJson(res, 200, { configured: Boolean(this.config.publicOrigin || this.lanOrigin || custom.origin),
             gateway: this.address(), lanOrigin: this.lanOrigin, localNetwork: Boolean(this.lanOrigin), editable: this.configurationEditable(),
             message: '电脑接入家庭或办公局域网后，可生成同网配对二维码。',
             fixedOrigin: this.config.publicOrigin !== this.config.relayOrigin ? this.config.publicOrigin : '',
+            customOrigin: custom.origin, customSource: custom.source, customReady: custom.ready,
+            tailscaleOrigin: this.detectedOrigin?.() ?? '',
             relayOrigin: this.config.relayAccessOrigin || this.config.relayOrigin, relayBase: this.relayBase(),
             relayAvailable: Boolean(this.config.relayOrigin && this.relayReady()),
             remoteAvailable: Boolean(this.config.publicOrigin && this.remoteReady()),
@@ -1141,9 +1195,12 @@ export class DSHConnectGateway {
         const body = await readJsonObject(req, CONTROL_LIMIT);
         if (route === '/pairing/open') {
           const mode = body.mode ?? (this.config.publicOrigin ? 'remote' : 'lan');
-          if (mode !== 'lan' && mode !== 'remote' && mode !== 'relay') throw new HttpError(400, 'bad_request');
-          const origin = mode === 'lan' ? this.lanOrigin : mode === 'relay' ? this.relayBase() : this.config.publicOrigin;
-          if (!origin || mode === 'relay' && !this.relayReady() || mode === 'remote' && !this.remoteReady()) throw new HttpError(409, 'connection_unavailable');
+          if (mode !== 'lan' && mode !== 'remote' && mode !== 'relay' && mode !== 'custom') throw new HttpError(400, 'bad_request');
+          const custom = this.customEntry();
+          const origin = mode === 'lan' ? this.lanOrigin : mode === 'relay' ? this.relayBase()
+            : mode === 'custom' ? custom.origin : this.config.publicOrigin;
+          if (!origin || mode === 'relay' && !this.relayReady() || mode === 'remote' && !this.remoteReady()
+            || mode === 'custom' && !custom.ready) throw new HttpError(409, 'connection_unavailable');
           const opened = await this.access.openPairing(body.ttlMs, mode === 'lan' ? 'lan' : undefined);
           const pin = mode === 'lan' ? '&pin=' + this.config.lan.fingerprint +
             '&cert=' + new X509Certificate(this.config.lan.cert).raw.toString('base64url') : '';
@@ -1179,7 +1236,7 @@ export class DSHConnectGateway {
     this.closeTask = (async () => {
       this.credentialController?.abort();
       for (const item of [...this.operations, ...this.webSockets]) item.abort();
-      const stopped = [this.server, this.lanServer, this.relayServer].filter(server => server?.listening).map(server => new Promise(done => server.close(done)));
+      const stopped = [this.server, this.lanServer, this.relayServer, this.detectedServer].filter(server => server?.listening).map(server => new Promise(done => server.close(done)));
       for (const socket of this.sockets) socket.destroy();
       await Promise.allSettled([...stopped, this.access.close(), this.credentialTask]);
       this.listeners.clear();
