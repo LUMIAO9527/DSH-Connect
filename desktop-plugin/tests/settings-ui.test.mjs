@@ -114,6 +114,30 @@ test('mobile plugin switch sends the disabled list to the gateway', async () => 
   assert.ok(String(updated.props.className).includes('is-off'));
 });
 
+test('the device refresh keeps its icon and label while busy', async () => {
+  const view = await mount();
+  const label = '刷新已配对设备';
+  const refresh = () => button(view.render(), label);
+  const before = view.requests.filter(entry => entry.url.endsWith('/devices')).length;
+  const checkButton = busy => {
+    const control = refresh();
+    assert.equal(control.props['aria-label'], label);
+    assert.equal(control.props.title, label);
+    assert.equal(control.props.disabled, busy);
+    assert.equal(control.props['aria-busy'], busy);
+    assert.ok(hasClass(control, 'dfw-icon-button'));
+    assert.ok(hasClass(control, 'dfw-devices-refresh'));
+    assert.deepEqual(Array.from(control.children, child => child.type), ['svg']);
+  };
+  checkButton(false);
+  refresh().props.onClick();
+  checkButton(true);
+  await flush();
+  checkButton(false);
+  assert.equal(view.requests.filter(entry => entry.url.endsWith('/devices')).length, before + 1);
+  assert.ok(view.render().some(node => node.props.role === 'status' && text(node) === '已刷新'));
+});
+
 test('the plugin shelf moved into a collapsed 高级 card with real names', async () => {
   const view = await mount({}, { disabled: ['dshmarket'] });
   const nodes = view.render();
@@ -213,7 +237,7 @@ test('the open panel picks up a pairing made in another browser', async () => {
   await poll.fn();
   await flush();
   nodes = view.render();
-  assert.ok(button(nodes, '新设备已配对'), 'a new device is announced on the refresh control');
+  assert.ok(nodes.some(node => node.props.role === 'status' && text(node) === '新设备已配对'));
 });
 
 test('the connection grid keeps both segmented controls in their own rows', async () => {
@@ -380,10 +404,10 @@ test('the permanent QR is generated on open and refreshed in place', async () =>
   let nodes = await view.settle();
   const body = () => nodes.find(node => hasClass(node, 'dfw-conn'));
   assert.deepEqual(Array.from(body().children, node => node.props.className),
-    ['dfw-seg dfw-mode', 'dfw-qr-slot is-ready', 'dfw-link-row', 'dfw-addr-row is-copy-only', 'dfw-hint-line']);
+    ['dfw-seg dfw-mode', 'dfw-link-row', 'dfw-addr-row is-copy-only', 'dfw-hint-line', 'dfw-qr-slot is-ready']);
   const css = text(nodes.find(node => node.type === 'style'));
   assert.match(css, /grid-template-areas:"mode qr" "link qr" "addr qr" "hint qr"/);
-  assert.match(css, /@container dsh-connect-settings \(max-width: 440px\)/);
+  assert.match(css, /@container dsh-connect-settings \(max-width: 440px\)\s*\{[^}]+grid-template-rows:36px 36px 40px 20px 184px;grid-template-areas:"mode" "link" "addr" "hint" "qr"/);
   const slot = () => nodes.find(node => hasClass(node, 'dfw-qr-slot'));
   assert.ok(slot());
   assert.equal(slot().props['aria-label'], '配对二维码');

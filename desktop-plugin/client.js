@@ -93,6 +93,8 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-seg-item{height:24px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
 .dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);box-shadow:0 1px 2px rgb(0 0 0 / 12%)}
 .dfw-settings .dfw-device-list{list-style:none;padding:0 16px;margin:0}
+.dfw-settings .dfw-devices-head{min-height:32px}
+.dfw-settings .dfw-devices-refresh{flex:none;width:28px;height:28px}
 .dfw-settings .dfw-device{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:56px;padding:8px 0}
 .dfw-settings .dfw-device+.dfw-device{box-shadow:inset 0 1px var(--dfw-line)}
 .dfw-settings .dfw-device-info{display:grid;grid-template-rows:32px 18px;min-width:0}
@@ -118,7 +120,7 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-advanced summary{font-size:12px;color:var(--dfw-muted);cursor:pointer}
 .dfw-settings .dfw-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 @container dsh-connect-settings (max-width: 440px){
-  .dfw-settings .dfw-conn{grid-template-columns:1fr;grid-template-rows:36px 184px 36px 40px 20px;grid-template-areas:"mode" "qr" "link" "addr" "hint";row-gap:12px;padding:16px;justify-items:stretch}
+  .dfw-settings .dfw-conn{grid-template-columns:1fr;grid-template-rows:36px 36px 40px 20px 184px;grid-template-areas:"mode" "link" "addr" "hint" "qr";row-gap:12px;padding:16px;justify-items:stretch}
   .dfw-settings .dfw-seg{height:36px}
   .dfw-settings .dfw-seg-item{height:32px}
   .dfw-settings .dfw-qr-slot{justify-self:center;width:184px;height:184px;padding:12px;border-radius:14px}
@@ -155,7 +157,7 @@ window.__ModuleLoader__.load({
   .dfw-settings .dfw-button:active:not(:disabled){scale:.97;transition-duration:85ms}
   .dfw-settings :is(.dfw-setup-body,.dfw-adv-body){animation:dfw-enter 190ms cubic-bezier(.2,.7,.25,1)}
   @keyframes dfw-enter{from{opacity:.45;translate:0 4px}to{opacity:1;translate:0 0}}
-  .dfw-settings .dfw-qr-status.is-busy .dfw-qr-indicator{animation:dfw-spin 850ms linear infinite}
+  .dfw-settings .dfw-qr-status.is-busy .dfw-qr-indicator,.dfw-settings .dfw-devices-refresh[aria-busy=true] .dfw-icon{animation:dfw-spin 850ms linear infinite}
   @keyframes dfw-spin{to{transform:rotate(360deg)}}
 }
 `;
@@ -330,14 +332,14 @@ window.__ModuleLoader__.load({
           const copyEntry = value => void navigator.clipboard.writeText(value)
             .then(() => setTemporary('entry', '已复制', { duration: 1600 }))
             .catch(() => setTemporary('entry', '请手动复制', { error: true, duration: 2800 }));
-          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, symbol, width } = {}) => {
+          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, width } = {}) => {
             const style = {};
             if (width) style.minWidth = width + 'px';
             return h('button',
             { type: 'button', className: 'dfw-button' + (primary ? ' dfw-button-primary' : '')
                 + (danger || flashError(key) ? ' dfw-button-danger' : ''), disabled: disabled ?? busy !== '', onClick,
               style: Object.keys(style).length ? style : undefined },
-            symbol && icon(symbol), flashText(key, fallback));
+            flashText(key, fallback));
           };
           const openPairing = (target, selection) => void run('pair-qr', async signal => {
             const value = await request('/pairing/open', { ttlMs: 600000, mode: target }, signal);
@@ -541,7 +543,6 @@ window.__ModuleLoader__.load({
               h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-connection-title' }, '连接与访问'))),
             h('div', { className: 'dfw-card dfw-conn' },
               segment('连接方式', Object.values(routes).map(({ key, label }) => [key, label]), mode, choose, ' dfw-mode'),
-              qrBlock(),
               h('div', { className: 'dfw-link-row' },
                 segment('链接类型', [['permanent', '永久'], ['temporary', '临时']], linkMode, chooseLink),
                 h('button', { type: 'button', className: 'dfw-button dfw-link-refresh'
@@ -551,7 +552,8 @@ window.__ModuleLoader__.load({
               addressRow(),
               h('div', { className: 'dfw-hint-line', 'data-tone': hintTone, title: hint },
                 countingDown ? countdownLabel : hint,
-                h('span', { className: 'dfw-countdown' + (countingDown ? '' : ' dfw-slot-hidden') }, countingDown ? clock : ''))));
+                h('span', { className: 'dfw-countdown' + (countingDown ? '' : ' dfw-slot-hidden') }, countingDown ? clock : '')),
+              qrBlock()));
           useEffect(() => { if (editing) renameInput.current?.focus(); }, [editing?.id]);
           useEffect(() => { if (revoking) confirmInput.current?.focus(); }, [revoking]);
           const deviceRow = device => {
@@ -579,14 +581,15 @@ window.__ModuleLoader__.load({
                   onKeyDown: event => { if (event.key === 'Escape') setRevoking(''); } }, '确认撤销')));
           };
           const devicesBlock = () => h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-devices-title' },
-            h('div', { className: 'dfw-section-head' },
+            h('div', { className: 'dfw-section-head dfw-devices-head' },
               h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-devices-title' }, '已配对设备'),
                 h('span', { className: 'dfw-count' }, devices.length ? `${devices.length} 台` : '暂无')),
-              action('devices', flashText('devices', '刷新'), () => void run('devices', async signal => {
+              iconButton('刷新已配对设备', 'refresh', () => void run('devices', async signal => {
                 await refresh(signal);
                 if (active.current) setTemporary('devices', '已刷新', { duration: 1600 });
               }, () => setTemporary('devices', '刷新失败，重试', { error: true, duration: 4000 })),
-              { symbol: 'refresh', width: 136, disabled: busy !== '' })),
+              { className: ' dfw-devices-refresh' + (flashError('devices') ? ' dfw-button-danger' : ''),
+                'aria-busy': busy === 'devices' })),
             h('div', { className: 'dfw-card' },
               !devices.length ? h('p', { className: 'dfw-empty' }, '暂无已配对设备，扫码或打开链接后自动加入。')
               : h('ul', { className: 'dfw-device-list' }, devices.map(deviceRow))));
