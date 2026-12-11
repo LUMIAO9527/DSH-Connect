@@ -46,28 +46,35 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-button:disabled{opacity:.45;cursor:not-allowed}
 .dfw-settings .dfw-button:focus-visible,.dfw-settings input:focus-visible{outline:2px solid var(--dfw-ink);outline-offset:3px}
 .dfw-settings .dfw-icon{display:block;flex-shrink:0;width:17px;height:17px}
-.dfw-settings .dfw-conn{--dfw-qr-size:128px;display:grid;grid-template-columns:minmax(0,1fr) var(--dfw-qr-size);gap:12px;align-items:stretch;padding:14px 16px 16px}
-.dfw-settings .dfw-conn.is-single{grid-template-columns:minmax(0,1fr)}
-.dfw-settings .dfw-conn-bar{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.dfw-settings .dfw-pair-main{display:grid;align-content:space-between;gap:4px;min-width:0}
-.dfw-settings .dfw-addr-row{display:flex;align-items:center;gap:8px;min-width:0}
-.dfw-settings .dfw-link-field{position:relative;flex:1 1 auto;min-width:0}
-.dfw-settings .dfw-link-field .dfw-link[readonly]{padding-right:42px}
-.dfw-settings .dfw-addr-row .dfw-button{height:34px}
-.dfw-settings .dfw-addr-row .dfw-button-copy{position:absolute;top:3px;right:3px;width:28px;height:28px;min-width:0;min-height:0;padding:0;border:0;border-radius:5px;color:var(--dfw-muted)}
-.dfw-settings .dfw-addr-row .dfw-button-copy[data-copied=true]{color:var(--dfw-ok)}
-.dfw-settings .dfw-addr-row .dfw-button-copy[data-error=true]{color:var(--dfw-danger)}
-.dfw-settings .dfw-addr-row .dfw-button-copy:focus-visible{outline-offset:0}
-.dfw-settings .dfw-addr-row .dfw-button-compact{min-width:0;padding-inline:10px}
-.dfw-settings .dfw-hint-line{min-width:0;font-size:12px;line-height:1.5;color:var(--dfw-muted);font-variant-numeric:tabular-nums}
+.dfw-settings .dfw-conn{display:grid;grid-template-columns:minmax(0,1fr) 128px;grid-template-rows:28px 28px 34px 20px;grid-template-areas:"mode qr" "link qr" "addr qr" "hint qr";column-gap:12px;row-gap:6px;padding:14px 16px 16px;align-items:start}
+.dfw-settings .dfw-mode{grid-area:mode}
+.dfw-settings .dfw-link-row{grid-area:link;display:flex;align-items:center;gap:8px;min-width:0}
+.dfw-settings .dfw-link-refresh{margin-left:auto;width:64px;height:28px;min-height:0;padding:0;font-size:12px}
+.dfw-settings .dfw-slot-hidden{visibility:hidden}
+.dfw-settings .dfw-addr-row{grid-area:addr;position:relative;min-width:0}
+.dfw-settings .dfw-addr-row .dfw-link{display:block;padding:0 66px 0 10px}
+.dfw-settings .dfw-addr-row .dfw-link:not([readonly]):focus{outline:2px solid var(--dfw-accent);outline-offset:-2px}
+.dfw-settings .dfw-addr-actions{position:absolute;top:3px;right:3px;display:grid;grid-template-columns:repeat(2,28px);gap:2px}
+.dfw-settings .dfw-icon-button{width:100%;height:100%;min-width:0;min-height:0;padding:0}
+.dfw-settings .dfw-addr-actions .dfw-icon-button{height:28px;border:0;border-radius:5px;color:var(--dfw-muted)}
+.dfw-settings .dfw-addr-actions .dfw-icon-button[data-copied=true]{color:var(--dfw-ok)}
+.dfw-settings .dfw-addr-actions .dfw-icon-button[data-error=true]{color:var(--dfw-danger)}
+.dfw-settings .dfw-addr-actions .dfw-icon-button:focus-visible{outline-offset:0}
+.dfw-settings .dfw-hint-line{grid-area:hint;min-width:0;height:20px;font-size:12px;line-height:20px;color:var(--dfw-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .dfw-settings .dfw-hint-line[data-tone=warn]{color:var(--dfw-danger)}
-.dfw-settings .dfw-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
-.dfw-settings .dfw-qr-slot{position:relative;width:var(--dfw-qr-size);height:var(--dfw-qr-size);padding:8px;box-sizing:border-box;overflow:hidden;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1px #e6e6e6;justify-self:end}
+.dfw-settings .dfw-countdown{display:inline-block;min-width:5ch}
+.dfw-settings .dfw-qr-slot{grid-area:qr;position:relative;width:128px;height:128px;padding:8px;box-sizing:border-box;overflow:hidden;border-radius:12px;background:var(--dfw-field);box-shadow:inset 0 0 0 1px var(--dfw-line);justify-self:end}
+.dfw-settings .dfw-qr-slot:is(.is-ready,.is-expired){background:#fff}
 .dfw-settings .dfw-qr-code{width:100%;height:100%;line-height:0}
-.dfw-settings .dfw-qr-slot svg{display:block;width:100%;height:100%}
-.dfw-settings .dfw-qr-slot.is-expired svg{opacity:.22;filter:blur(1.5px)}
+.dfw-settings .dfw-qr-code svg{display:block;width:100%;height:100%}
+.dfw-settings .dfw-qr-slot.is-expired .dfw-qr-code{opacity:.22;filter:blur(1.5px)}
 .dfw-settings .dfw-qr-refresh{position:absolute;left:50%;top:50%;translate:-50% -50%;padding:5px 11px;border:0;border-radius:999px;background:#242428;color:#fff;font:inherit;font-size:12px;line-height:1.5;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .dfw-settings .dfw-qr-refresh:hover{background:#404047}
+.dfw-settings .dfw-qr-status{position:absolute;inset:0;display:grid;grid-template-rows:20px 18px 24px;justify-items:center;align-content:center;row-gap:4px;color:var(--dfw-muted);font-size:12px;line-height:18px;white-space:nowrap}
+.dfw-settings .dfw-qr-status.is-busy{transform:translateY(14px)}
+.dfw-settings .dfw-qr-indicator{display:grid;place-items:center;width:20px;height:20px;border:1px solid var(--dfw-danger);border-radius:50%;color:var(--dfw-danger)}
+.dfw-settings .dfw-qr-status.is-busy .dfw-qr-indicator{border:2px solid var(--dfw-line);border-top-color:var(--dfw-accent)}
+.dfw-settings .dfw-qr-retry{height:24px;min-height:0;padding:0 9px;font-size:12px}
 .dfw-settings .dfw-adv-card{margin-top:16px}
 .dfw-settings .dfw-adv-summary{display:flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;list-style:none;cursor:pointer}
 .dfw-settings .dfw-adv-summary::-webkit-details-marker{display:none}
@@ -77,18 +84,23 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-adv-card[open] .dfw-adv-chevron{rotate:90deg}
 .dfw-settings .dfw-adv-body{display:grid;gap:10px;padding:12px 16px 14px;border-top:1px solid var(--dfw-line)}
 .dfw-settings .dfw-adv-note{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
-.dfw-settings .dfw-seg{display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid var(--dfw-line);border-radius:10px;background:var(--dfw-soft);width:fit-content;max-width:100%}
-.dfw-settings .dfw-seg-item{padding:4px 8px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
-.dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
-.dfw-settings .dfw-device-list{list-style:none;padding:0;margin:0}
-.dfw-settings .dfw-device{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 16px}
-.dfw-settings .dfw-device+.dfw-device{border-top:1px solid var(--dfw-line)}
-.dfw-settings .dfw-device-info{min-width:0;flex:1 1 auto}
-.dfw-settings .dfw-device-name{display:flex;align-items:center;min-height:30px;font-weight:500;line-height:1.4;overflow-wrap:anywhere}
-.dfw-settings .dfw-device-meta{margin-top:3px;font-size:12px;color:var(--dfw-muted)}
-.dfw-settings .dfw-device-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.dfw-settings .dfw-device-edit{display:flex;align-items:center;gap:8px;width:min(100%,320px);min-height:30px}
-.dfw-settings .dfw-device-edit input{min-width:0;width:100%;height:30px;padding:4px 10px;border:1px solid var(--dfw-line);border-radius:8px;background:var(--dfw-field);color:var(--dfw-ink);font:inherit}.dfw-settings .dfw-device-edit .dfw-button{min-height:30px;padding-block:3px}
+.dfw-settings .dfw-seg{display:inline-flex;flex:none;gap:2px;padding:2px;height:28px;border-radius:10px;background:var(--dfw-soft);box-shadow:inset 0 0 0 1px var(--dfw-line);width:fit-content;max-width:100%}
+.dfw-settings .dfw-seg-item{height:24px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--dfw-muted);font:inherit;font-size:12px;line-height:1.4;cursor:pointer;touch-action:manipulation;white-space:nowrap}
+.dfw-settings .dfw-seg-item.is-active{background:var(--dfw-surface);color:var(--dfw-ink);box-shadow:0 1px 2px rgb(0 0 0 / 12%)}
+.dfw-settings .dfw-device-list{list-style:none;padding:0 16px;margin:0}
+.dfw-settings .dfw-device{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:56px;padding:8px 0}
+.dfw-settings .dfw-device+.dfw-device{box-shadow:inset 0 1px var(--dfw-line)}
+.dfw-settings .dfw-device-info{display:grid;grid-template-rows:32px 18px;min-width:0}
+.dfw-settings .dfw-device-name,.dfw-settings .dfw-device-edit{grid-area:1 / 1;min-width:0;font-size:14px}
+.dfw-settings .dfw-device-name,.dfw-settings .dfw-device-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfw-settings .dfw-device-name{align-self:center;font-weight:500}
+.dfw-settings .dfw-device-meta{font-size:12px;line-height:18px;color:var(--dfw-muted)}
+.dfw-settings .dfw-device-actions{display:grid;grid-template-columns:repeat(2,36px);grid-template-rows:36px;column-gap:4px;width:76px}
+.dfw-settings .dfw-device-actions .dfw-icon-button:first-child{grid-area:1 / 1}
+.dfw-settings .dfw-device-actions .dfw-icon-button:nth-child(2){grid-area:1 / 2}
+.dfw-settings .dfw-device-confirm{grid-area:1 / 1 / 2 / 3;width:76px;height:36px;padding:0;font-size:12px}
+.dfw-settings .dfw-device-edit{width:100%;height:32px;padding:0 8px;border:1px solid var(--dfw-line);border-radius:8px;background:var(--dfw-field);color:var(--dfw-ink);font-family:inherit}
+.dfw-settings .dfw-device-edit:focus-visible{outline-offset:-2px}
 .dfw-settings .dfw-empty{padding:14px 16px;font-size:12px;color:var(--dfw-muted)}
 .dfw-settings .dfw-foot{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px 14px;margin-top:24px;padding-top:14px;border-top:1px solid var(--dfw-line)}
 .dfw-settings .dfw-foot-info{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
@@ -104,28 +116,23 @@ window.__ModuleLoader__.load({
 .dfw-settings .dfw-advanced{border-top:1px solid var(--dfw-line)}
 .dfw-settings .dfw-advanced summary{font-size:12px;color:var(--dfw-muted);cursor:pointer}
 .dfw-settings .dfw-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-@container dsh-connect-settings (max-width:520px){
-  .dfw-settings .dfw-row,.dfw-settings .dfw-device{flex-direction:column;align-items:stretch;gap:10px}
+@container dsh-connect-settings (max-width: 440px){
+  .dfw-settings .dfw-conn{grid-template-columns:1fr;grid-template-rows:36px 184px 36px 40px 20px;grid-template-areas:"mode" "qr" "link" "addr" "hint";row-gap:12px;padding:16px;justify-items:stretch}
+  .dfw-settings .dfw-seg{height:36px}
+  .dfw-settings .dfw-seg-item{height:32px}
+  .dfw-settings .dfw-mode{display:grid;grid-template-columns:repeat(3,1fr);width:100%}
+  .dfw-settings .dfw-qr-slot{justify-self:center;width:184px;height:184px;padding:12px;border-radius:14px}
+  .dfw-settings .dfw-link-row{display:grid;grid-template-columns:1fr 1fr;column-gap:8px}
+  .dfw-settings .dfw-link-row .dfw-seg{justify-self:start}
+  .dfw-settings .dfw-link-refresh{justify-self:end;width:88px;height:36px}
+  .dfw-settings .dfw-addr-row .dfw-link{height:40px;padding-right:76px}
+  .dfw-settings .dfw-addr-actions{grid-template-columns:repeat(2,34px)}
+  .dfw-settings .dfw-addr-actions .dfw-icon-button{height:34px}
+  .dfw-settings .dfw-hint-line{text-align:center}
+  .dfw-settings .dfw-row{flex-direction:column;align-items:stretch;gap:10px}
   .dfw-settings .dfw-row-main,.dfw-settings .dfw-row-control{flex:0 0 auto}
   .dfw-settings .dfw-row-control,.dfw-settings .dfw-foot-actions{justify-content:flex-start}
-  .dfw-settings .dfw-device-actions{flex-wrap:wrap}
-  .dfw-settings .dfw-device-edit{width:100%;flex-wrap:wrap}
   .dfw-settings .dfw-foot{flex-direction:column}
-}
-@container dsh-connect-settings (440px < width < 500px){
-  .dfw-settings .dfw-pair-main{gap:1px}
-  .dfw-settings .dfw-seg-item{padding:3px 5px}
-  .dfw-settings .dfw-addr-row .dfw-link,.dfw-settings .dfw-addr-row .dfw-button{height:30px}
-  .dfw-settings .dfw-addr-row .dfw-button-copy{height:24px}
-  .dfw-settings .dfw-panel-actions .dfw-button{min-height:28px;padding-block:3px}
-}
-@container dsh-connect-settings (max-width: 440px){
-  .dfw-settings .dfw-conn{grid-template-columns:minmax(0,1fr)}
-  .dfw-settings .dfw-pair-main{display:contents}
-  .dfw-settings .dfw-conn-bar{flex-direction:column;align-items:flex-start;gap:12px}
-  .dfw-settings .dfw-qr-slot{justify-self:center;order:1}
-  .dfw-settings .dfw-hint-line{order:2}
-  .dfw-settings .dfw-panel-actions{order:3}
 }
 .dfw-settings .dfw-section-copy{display:grid;gap:2px;min-width:0}
 .dfw-settings .dfw-section-desc{font-size:12px;line-height:1.5;color:var(--dfw-muted)}
@@ -149,16 +156,16 @@ window.__ModuleLoader__.load({
 @media(prefers-reduced-motion:no-preference){
   .dfw-settings .dfw-button{transition:scale 140ms cubic-bezier(.2,.7,.25,1),background-color 140ms,color 140ms}
   .dfw-settings .dfw-button:active:not(:disabled){scale:.97;transition-duration:85ms}
-  .dfw-settings :is(.dfw-device-edit,.dfw-setup-body,.dfw-adv-body){animation:dfw-enter 190ms cubic-bezier(.2,.7,.25,1)}
+  .dfw-settings :is(.dfw-setup-body,.dfw-adv-body){animation:dfw-enter 190ms cubic-bezier(.2,.7,.25,1)}
   @keyframes dfw-enter{from{opacity:.45;translate:0 4px}to{opacity:1;translate:0 0}}
-  .dfw-settings .dfw-qr-slot{animation:dfw-qr-in 190ms cubic-bezier(.2,.7,.25,1)}
-  @keyframes dfw-qr-in{from{opacity:0;scale:.94}to{opacity:1;scale:1}}
+  .dfw-settings .dfw-qr-status.is-busy .dfw-qr-indicator{animation:dfw-spin 850ms linear infinite}
+  @keyframes dfw-spin{to{transform:rotate(360deg)}}
 }
 `;
     function icon(name) {
-      const paths = { link: 'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
-        copy: 'M9 9h12v12H9zM15 5V3H3v12h2', check: 'M5 12l4 4L19 6',
-        qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z', refresh: 'M20 7V3m0 4h-4M4 17v4m0-4h4M5.1 8a8 8 0 0 1 13.4-3L20 7M4 17l1.5 2A8 8 0 0 0 19 16' };
+      const paths = { copy: 'M9 9h12v12H9zM15 5V3H3v12h2', check: 'M5 12l4 4L19 6',
+        edit: 'M4 20l4-.8L20 7l-3-3L5 16l-1 4m11-14 3 3',
+        close: 'M6 6l12 12M18 6 6 18', trash: 'M4 6h16M9 6V3h6v3m3 0-1 14H7L6 6m4 4v6m4-6v6', refresh: 'M20 7V3m0 4h-4M4 17v4m0-4h4M5.1 8a8 8 0 0 1 13.4-3L20 7M4 17l1.5 2A8 8 0 0 0 19 16' };
       return h('svg', { className: 'dfw-icon', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }, h('path', { d: paths[name] }));
     }
     // The roster carries the real boot id. A scoped package keeps its last
@@ -207,7 +214,7 @@ window.__ModuleLoader__.load({
             return confirmed ? null : previous;
           });
           const active = useRef(false), pending = useRef(false), abort = useRef(null), timers = useRef(new Map());
-          const devicesRef = useRef([]);
+          const devicesRef = useRef([]), entryInput = useRef(null), renameInput = useRef(null), confirmInput = useRef(null);
           const setTemporary = (key, text, { error = false, duration = 2200, announce = true } = {}) => {
             if (!active.current) return;
             const cache = timers.current, previous = cache.get(key);
@@ -326,13 +333,12 @@ window.__ModuleLoader__.load({
           const copyEntry = value => void navigator.clipboard.writeText(value)
             .then(() => setTemporary('entry', '已复制', { duration: 1600 }))
             .catch(() => setTemporary('entry', '请手动复制', { error: true, duration: 2800 }));
-          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, symbol, width, invisible, compact = false } = {}) => {
+          const action = (key, fallback, onClick, { primary = false, danger = false, disabled, symbol, width } = {}) => {
             const style = {};
             if (width) style.minWidth = width + 'px';
-            if (invisible) style.visibility = 'hidden';
             return h('button',
             { type: 'button', className: 'dfw-button' + (primary ? ' dfw-button-primary' : '')
-                + (compact ? ' dfw-button-compact' : '') + (danger || flashError(key) ? ' dfw-button-danger' : ''), disabled: disabled ?? busy !== '', onClick,
+                + (danger || flashError(key) ? ' dfw-button-danger' : ''), disabled: disabled ?? busy !== '', onClick,
               style: Object.keys(style).length ? style : undefined },
             symbol && icon(symbol), flashText(key, fallback));
           };
@@ -393,11 +399,13 @@ window.__ModuleLoader__.load({
           const permanentLink = selected.ready && selected.origin
             ? (selected.origin.endsWith('/') ? selected.origin : selected.origin + '/') : '';
           const selection = JSON.stringify([selected.key, selected.origin, linkMode]);
-          const qrVisible = selected.ready && !editingEntry && pairing?.selection === selection;
+          const qrVisible = selected.ready && pairing?.selection === selection;
           const pairingFailed = qrFailed === selection;
           const pairingLink = qrVisible && remaining > 0 ? pairing.pairUrl : '';
           const shownLink = pairingLink || (linkMode === 'permanent' ? permanentLink : '');
           const qrExpired = qrVisible && remaining === 0;
+          const countingDown = linkMode === 'temporary' && Boolean(pairingLink) && !pairingFailed;
+          const countdownLabel = '10 分钟一次性链接 · 剩余 ';
           const clock = String(Math.floor(remaining / 60)).padStart(2, '0') + ':' + String(remaining % 60).padStart(2, '0');
           const guidance = pairingLink ? '首次扫码或打开链接配对，下次直接访问'
             : pairingFailed || qrExpired ? '首次连接请刷新二维码或链接' : '正在生成配对链接…';
@@ -405,7 +413,7 @@ window.__ModuleLoader__.load({
           const hint = linkMode === 'temporary'
             ? (!selected.ready ? selected.pending
               : pairingFailed ? '生成失败，请重试'
-              : qrVisible ? (remaining > 0 ? `10 分钟一次性链接 · 剩余 ${clock}` : '已过期，请重新生成') : '正在生成一次性链接…')
+              : qrVisible ? (remaining > 0 ? countdownLabel + clock : '已过期，请重新生成') : '正在生成一次性链接…')
             : mode === 'custom' && savedNote ? savedNote
               : editingEntry ? '输入本机 Tailscale 或任意 HTTPS 入口'
               : selected.ready ? selected.state + ' · ' + guidance : selected.pending;
@@ -453,49 +461,51 @@ window.__ModuleLoader__.load({
               await refresh(signal);
             }, () => setTemporary('configuration', '保存失败，重试', { error: true, duration: 4000 })),
             { primary: true, width: 112, disabled: busy !== '' || !address.trim() || !status.editable })));
-          // The segments carry no captions: `role="tablist"` plus the label says
-          // what each row switches, and the card stays two rows tall.
-          const segment = (name, items, current, onPick) => h('div', { className: 'dfw-seg', role: 'tablist', 'aria-label': name },
+          const segment = (name, items, current, onPick, extraClass = '') => h('div', { className: 'dfw-seg' + extraClass, role: 'tablist', 'aria-label': name },
             items.map(([key, label]) => h('button', { key, type: 'button', role: 'tab', 'aria-selected': current === key,
               className: 'dfw-seg-item' + (current === key ? ' is-active' : ''), disabled: busy !== '', onClick: () => onPick(key) }, label)));
+          const iconButton = (label, symbol, onClick, props = {}) => h('button', {
+            type: 'button', 'aria-label': label, title: label, onClick, disabled: busy !== '', ...props,
+            className: 'dfw-button dfw-icon-button' + (props.className || '')
+          }, icon(symbol));
+          const cancelCustom = () => { setCustomEditing(false); setCustomDraft(''); };
+          const editCustom = () => {
+            chooseLink('permanent');
+            setCustomDraft(customOrigin);
+            setCustomEditing(true);
+            entryInput.current?.focus();
+          };
           const addressRow = () => {
             const value = editingEntry ? customDraft : shownLink;
             const placeholder = editingEntry ? 'https://your-host.ts.net'
               : linkMode === 'temporary' ? '生成后显示一次性链接' : selected.ready ? '' : selected.pending;
             const copied = flashText('entry') === '已复制';
             return h('div', { className: 'dfw-addr-row' },
-              h('div', { className: 'dfw-link-field' },
-                h('input', { className: 'dfw-link', type: editingEntry ? 'url' : 'text', value, readOnly: !editingEntry,
-                  placeholder, 'aria-label': editingEntry ? '自定义入口地址' : linkMode === 'temporary' ? '临时链接' : '入口地址',
-                  spellCheck: false, autoComplete: 'url',
-                  onChange: editingEntry ? event => setCustomDraft(event.target.value) : undefined,
-                  onKeyDown: editingEntry ? event => {
-                    if (event.key === 'Enter') saveCustom(customDraft);
-                    else if (event.key === 'Escape') { setCustomEditing(false); setCustomDraft(''); }
-                  } : undefined }),
-                !editingEntry && h('button', { type: 'button', className: 'dfw-button dfw-button-copy',
-                  'aria-label': '复制链接', title: '复制链接', disabled: !shownLink,
-                  'data-copied': copied, 'data-error': flashError('entry'), onClick: () => copyEntry(shownLink) },
-                icon(copied ? 'check' : 'copy'))),
-              !editingEntry && mode === 'custom' && action('custom-edit', '编辑', () => {
-                chooseLink('permanent');
-                setCustomDraft(customOrigin);
-                setCustomEditing(true);
-              }, { compact: true }),
-              editingEntry && h('button', { type: 'button', className: 'dfw-button dfw-button-primary dfw-button-compact',
-                disabled: busy !== '' || (!customDraft.trim() && !customOrigin), onClick: () => saveCustom(customDraft) },
-              clearing ? '清空' : '保存'),
-              editingEntry && customOrigin && action('custom-cancel', '取消', () => { setCustomEditing(false); setCustomDraft(''); }, { compact: true }));
+              h('input', { className: 'dfw-link', ref: entryInput, type: editingEntry ? 'url' : 'text', value, readOnly: !editingEntry,
+                placeholder, 'aria-label': editingEntry ? '自定义入口地址' : linkMode === 'temporary' ? '临时链接' : '入口地址',
+                spellCheck: false, autoComplete: 'url',
+                onChange: editingEntry ? event => setCustomDraft(event.target.value) : undefined,
+                onKeyDown: editingEntry ? event => {
+                  if (event.key === 'Enter' && (customDraft.trim() || customOrigin)) saveCustom(customDraft);
+                  else if (event.key === 'Escape') cancelCustom();
+                } : undefined }),
+              h('div', { className: 'dfw-addr-actions' },
+                iconButton(editingEntry ? (clearing ? '清空' : '保存') : '复制链接',
+                  editingEntry || copied ? 'check' : 'copy', editingEntry ? () => saveCustom(customDraft) : () => copyEntry(shownLink),
+                  { disabled: editingEntry ? busy !== '' || (!customDraft.trim() && !customOrigin) : !shownLink,
+                    'data-copied': !editingEntry && copied, 'data-error': flashError(editingEntry ? 'custom-save' : 'entry') }),
+                iconButton(editingEntry ? '取消' : '编辑', editingEntry ? 'close' : 'edit', editingEntry ? cancelCustom : editCustom,
+                  { className: mode !== 'custom' || (editingEntry && !customOrigin) ? ' dfw-slot-hidden' : '' })));
           };
-          const panelActions = () => {
-            if (editingEntry) return [];
-            if (!selected.ready) return [action('route', busy === 'route' ? '检测中…' : selected.retry, () => void run('route',
-              signal => refresh(signal), () => setTemporary('route', '读取失败，重试', { error: true, duration: 4000 })),
-            { symbol: 'refresh', width: 96 })];
-            const temporary = linkMode === 'temporary';
-            const label = busy === 'pair-qr' ? '生成中…' : temporary ? '重新生成' : '刷新二维码';
-            return [action('pair-qr', label, refreshCode, { symbol: temporary ? 'link' : 'qr', width: 108 })];
-          };
+          const retryRoute = () => void run('route', signal => refresh(signal),
+            () => setTemporary('route', '读取失败，重试', { error: true, duration: 4000 }));
+          const qrState = qrVisible ? (qrExpired ? 'expired' : 'ready')
+            : !editingEntry && !pairingFailed && (selected.ready || (mode === 'relay' && !flashError('route')) || busy === 'route')
+              ? 'connecting' : 'unready';
+          const qrBusy = qrState === 'connecting';
+          const qrHasCode = qrState === 'ready' || qrState === 'expired';
+          const qrLabel = qrState === 'ready' ? '配对二维码' : qrState === 'expired' ? '二维码已过期'
+            : qrBusy ? (selected.ready ? '生成中…' : '连接中…') : '未就绪';
           const advanced = () => mobilePlugins && h('details', { className: 'dfw-card dfw-adv-card' },
             h('summary', { className: 'dfw-adv-summary' },
               h('span', { className: 'dfw-adv-title' }, '高级'),
@@ -518,23 +528,59 @@ window.__ModuleLoader__.load({
               }))));
           const updateNotice = issue || (update?.available || ['downloading', 'installing', 'restoring'].includes(update?.stage)
             ? update?.message || '' : '');
-          const qrBlock = () => qrVisible ? h('div', { className: 'dfw-qr-slot' + (qrExpired ? ' is-expired' : ''), role: qrExpired ? 'group' : 'img',
-            'aria-label': qrExpired ? '二维码已过期' : '配对二维码' },
-          h('div', { className: 'dfw-qr-code', dangerouslySetInnerHTML: { __html: pairing.qrSvg } }),
-          qrExpired ? h('button', { type: 'button', className: 'dfw-qr-refresh', disabled: busy !== '', onClick: refreshCode },
-            linkMode === 'temporary' ? '重新生成' : '刷新二维码') : null) : null;
+          const qrBlock = () => h('div', { className: 'dfw-qr-slot is-' + qrState,
+            role: qrState === 'ready' ? 'img' : 'group', 'aria-label': qrLabel },
+            h('div', { className: 'dfw-qr-code' + (qrHasCode ? '' : ' dfw-slot-hidden'),
+              dangerouslySetInnerHTML: { __html: qrHasCode ? pairing.qrSvg : '' } }),
+            h('button', { type: 'button', className: 'dfw-qr-refresh' + (qrExpired ? '' : ' dfw-slot-hidden'),
+              disabled: busy !== '' || editingEntry, onClick: refreshCode }, '刷新'),
+            h('div', { className: 'dfw-qr-status' + (qrBusy ? ' is-busy' : '') + (qrHasCode ? ' dfw-slot-hidden' : '') },
+              h('span', { className: 'dfw-qr-indicator', 'aria-hidden': true }, qrBusy ? '' : '!'),
+              h('span', null, qrLabel),
+              h('button', { type: 'button', className: 'dfw-button dfw-qr-retry' + (qrBusy || editingEntry ? ' dfw-slot-hidden' : ''),
+                disabled: busy !== '', onClick: selected.ready ? refreshCode : retryRoute }, '重试')));
           const connectionBlock = () => h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-connection-title' },
             h('div', { className: 'dfw-section-head' },
               h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-connection-title' }, '连接与访问'))),
-            h('div', { className: 'dfw-card dfw-conn' + (qrVisible ? '' : ' is-single') },
-              h('div', { className: 'dfw-pair-main' },
-                h('div', { className: 'dfw-conn-bar' },
-                  segment('连接方式', [['relay', '公网中继'], ['lan', '局域网'], ['custom', '自定义入口']], mode, choose),
-                  segment('链接类型', [['permanent', '永久'], ['temporary', '临时']], linkMode, chooseLink)),
-                addressRow(),
-                h('div', { className: 'dfw-hint-line', 'data-tone': hintTone }, hint),
-                !editingEntry && h('div', { className: 'dfw-panel-actions' }, panelActions())),
-              qrBlock()));
+            h('div', { className: 'dfw-card dfw-conn' },
+              segment('连接方式', Object.values(routes).map(({ key, label }) => [key, label]), mode, choose, ' dfw-mode'),
+              qrBlock(),
+              h('div', { className: 'dfw-link-row' },
+                segment('链接类型', [['permanent', '永久'], ['temporary', '临时']], linkMode, chooseLink),
+                h('button', { type: 'button', className: 'dfw-button dfw-link-refresh'
+                  + (editingEntry || (!selected.ready && !qrBusy) ? ' dfw-slot-hidden' : ''),
+                  'aria-label': selected.ready ? '刷新二维码' : selected.retry, disabled: busy !== '',
+                  onClick: selected.ready ? refreshCode : retryRoute }, '刷新')),
+              addressRow(),
+              h('div', { className: 'dfw-hint-line', 'data-tone': hintTone, title: hint },
+                countingDown ? countdownLabel : hint,
+                h('span', { className: 'dfw-countdown' + (countingDown ? '' : ' dfw-slot-hidden') }, countingDown ? clock : ''))));
+          useEffect(() => { if (editing) renameInput.current?.focus(); }, [editing?.id]);
+          useEffect(() => { if (revoking) confirmInput.current?.focus(); }, [revoking]);
+          const deviceRow = device => {
+            const renaming = editing?.id === device.id;
+            const confirming = revoking === device.id;
+            return h('li', { className: 'dfw-device', key: device.id },
+              h('div', { className: 'dfw-device-info' },
+                h('div', { className: 'dfw-device-name' + (renaming ? ' dfw-slot-hidden' : ''), title: device.label }, device.label),
+                h('input', { className: 'dfw-device-edit' + (renaming ? '' : ' dfw-slot-hidden'),
+                  ref: renaming ? renameInput : null, value: renaming ? editing.name : device.label, maxLength: 64, 'aria-label': '设备名称',
+                  onChange: event => setEditing({ id: device.id, name: event.target.value }),
+                  onKeyDown: event => { if (event.key === 'Enter') saveRename(); else if (event.key === 'Escape') setEditing(null); } }),
+                h('div', { className: 'dfw-device-meta' }, `授权至 ${new Date(device.expiresAt).toLocaleDateString()} · 最近使用 ${new Date(device.lastSeenAt).toLocaleDateString()}`)),
+              h('div', { className: 'dfw-device-actions' },
+                iconButton(renaming ? '保存' : '重命名', renaming ? 'check' : 'edit', renaming ? saveRename : () => {
+                  setRevoking(''); setEditing({ id: device.id, name: device.label });
+                }, { className: confirming ? ' dfw-slot-hidden' : '',
+                  title: flashText(renaming ? 'rename-save' : 'rename:' + device.id, renaming ? '保存' : '重命名') }),
+                iconButton(renaming ? '取消' : '撤销授权', renaming ? 'close' : 'trash', renaming ? () => setEditing(null) : () => {
+                  setEditing(null); revoke(device);
+                }, { className: confirming ? ' dfw-slot-hidden' : '',
+                  title: flashText('revoke:' + device.id, renaming ? '取消' : '撤销授权') }),
+                h('button', { type: 'button', className: 'dfw-button dfw-button-danger dfw-device-confirm' + (confirming ? '' : ' dfw-slot-hidden'),
+                  ref: confirming ? confirmInput : null, disabled: busy !== '', onClick: () => revoke(device),
+                  onKeyDown: event => { if (event.key === 'Escape') setRevoking(''); } }, '确认撤销')));
+          };
           const devicesBlock = () => h('section', { className: 'dfw-section', 'aria-labelledby': 'dfw-devices-title' },
             h('div', { className: 'dfw-section-head' },
               h('div', { className: 'dfw-section-title' }, h('h4', { id: 'dfw-devices-title' }, '已配对设备'),
@@ -546,22 +592,7 @@ window.__ModuleLoader__.load({
               { symbol: 'refresh', width: 136, disabled: busy !== '' })),
             h('div', { className: 'dfw-card' },
               !devices.length ? h('p', { className: 'dfw-empty' }, '暂无已配对设备，扫码或打开链接后自动加入。')
-              : h('ul', { className: 'dfw-device-list' }, devices.map(device => h('li', { className: 'dfw-device', key: device.id },
-                h('div', { className: 'dfw-device-info' },
-                  editing?.id === device.id
-                    ? h('div', { className: 'dfw-device-edit' },
-                      h('input', { value: editing.name, maxLength: 64, 'aria-label': '设备名称', autoFocus: true,
-                        onChange: event => setEditing(current => current && current.id === device.id ? { ...current, name: event.target.value } : current),
-                        onKeyDown: event => { if (event.key === 'Enter') saveRename(); else if (event.key === 'Escape') setEditing(null); } }),
-                      action('rename-save', '保存', saveRename, { primary: true, disabled: busy !== '' }),
-                      action('rename-cancel', '取消', () => setEditing(null), { disabled: busy !== '' }))
-                    : h('div', { className: 'dfw-device-name' }, device.label),
-                  h('div', { className: 'dfw-device-meta' }, `授权至 ${new Date(device.expiresAt).toLocaleDateString()} · 最近使用 ${new Date(device.lastSeenAt).toLocaleDateString()}`)),
-                h('div', { className: 'dfw-device-actions' },
-                  action('rename:' + device.id, '重命名', () => setEditing({ id: device.id, name: device.label }),
-                    { disabled: busy !== '', width: 84, invisible: editing?.id === device.id }),
-                  action('revoke:' + device.id, revoking === device.id ? '确认撤销' : '撤销授权', () => revoke(device),
-                    { danger: revoking === device.id, disabled: busy !== '', width: 88 })))))));
+              : h('ul', { className: 'dfw-device-list' }, devices.map(deviceRow))));
           const footBlock = () => h('div', { className: 'dfw-foot' },
             updateNotice && h('div', { className: 'dfw-foot-info' },
               h('div', { className: 'dfw-foot-note', role: 'status', 'aria-live': 'polite' }, updateNotice)),
